@@ -170,13 +170,13 @@ def gh_start_job(form_startjob: FormStartJob) -> ReturncodeStartJob:
         return form_rc
 
     email_testreport: str | None = ""
+    email_warning = ""
     if form_startjob.username != "":
         email_testreport = gh_resolve_email(form_startjob.username)
         if email_testreport is None:
-            form_rc.msg_error = (
-                f"Could not resolve email address for '{form_startjob.username}'!"
+            email_warning = (
+                f" Could not resolve email address for '{form_startjob.username}'!"
             )
-            return form_rc
 
     args = [
         "gh",
@@ -221,5 +221,6 @@ def gh_start_job(form_startjob: FormStartJob) -> ReturncodeStartJob:
 
     form_rc.msg_ok = (
         "Job successfully added. The new job will appear on the 'Reports' page."
+        + email_warning
     )
     return form_rc
