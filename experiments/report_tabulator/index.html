@@ -8,12 +8,45 @@
   <style>
     html, body { height: 100%; margin: 0; font-family: sans-serif; }
     body { display: flex; flex-direction: column; }
-    #controls { padding: 6px 10px; }
+    #filters, #controls { padding: 6px 10px; }
+    #filters .filter { display: block; margin-bottom: 4px; }
+    #filters .filter-label { display: inline-block; width: 80px; }
+    /* Dropdown with checkboxes: <details> gives native open/close, CSS floats the panel. */
+    details.dropdown { display: inline-block; position: relative; }
+    details.dropdown > summary {
+      border: 1px solid #999; border-radius: 3px; background: #fff;
+      padding: 1px 6px; cursor: pointer; list-style: none; user-select: none;
+    }
+    details.dropdown > summary::after { content: " ▾"; }
+    details.dropdown > .dropdown-panel {
+      position: absolute; z-index: 10; top: 100%; left: 0;
+      min-width: 160px; max-height: 240px; overflow-y: auto;
+      border: 1px solid #999; background: #fff; padding: 4px 8px;
+      box-shadow: 2px 2px 6px rgba(0,0,0,0.3);
+    }
+    details.dropdown > .dropdown-panel label { display: block; white-space: nowrap; }
     #controls label { margin-right: 12px; }
     #table { flex: 1; min-height: 0; }
   </style>
 </head>
 <body>
+  <div id="filters">
+    <span class="filter"><span class="filter-label">Testgroup</span>
+      <select class="filter-type" data-field="tg_testgroup"><option>=</option><option>!=</option></select>
+      <select class="filter-value" data-field="tg_testgroup"></select>
+    </span>
+    <span class="filter"><span class="filter-label">Tentacle</span>
+      <details class="dropdown" id="tentacle-dropdown">
+        <summary>(all)</summary>
+        <div class="dropdown-panel" id="tentacle-panel"></div>
+      </details>
+    </span>
+    <span class="filter"><span class="filter-label">Outcome</span>
+      <select class="filter-type" data-field="outcome"><option>=</option><option>!=</option></select>
+      <select class="filter-value" data-field="outcome"></select>
+    </span>
+    <button id="filter-clear">Clear filters</button>
+  </div>
   <div id="controls">
     Outcome:
     <label><input type="checkbox" class="outcome" value="passed" checked> passed</label>
@@ -45,13 +78,75 @@
       ],
     });
 
-    function applyOutcomeFilter() {
+    function applyFilters() {
+      const filters = [];
+      // Filter bar: type combo + value combo. An empty value means 'all'.
+      document.querySelectorAll("select.filter-value").forEach((select) => {
+        if (select.value === "") return;
+        const field = select.dataset.field;
+        const type = document.querySelector(`select.filter-type[data-field="${field}"]`).value;
+        filters.push({ field: field, type: type, value: select.value });
+      });
+      // Tentacle dropdown checkboxes: all checked means 'no filter'.
+      const tentacleBoxes = [...document.querySelectorAll("input.tentacle")];
+      const tentacles = tentacleBoxes.filter((cb) => cb.checked).map((cb) => cb.value);
+      if (tentacles.length < tentacleBoxes.length) {
+        filters.push({ field: "tg_tentacle_variant", type: "in", value: tentacles });
+      }
+      updateTentacleSummary(tentacleBoxes);
+      // Checkboxes
       const outcomes = [...document.querySelectorAll("input.outcome:checked")].map((cb) => cb.value);
-      table.setFilter("outcome", "in", outcomes);
+      filters.push({ field: "outcome", type: "in", value: outcomes });
+      table.setFilter(filters);
     }
 
-    document.querySelectorAll("input.outcome").forEach((cb) => cb.addEventListener("change", applyOutcomeFilter));
-    table.on("dataLoaded", applyOutcomeFilter);
+    function updateTentacleSummary(boxes) {
+      const checked = boxes.filter((cb) => cb.checked);
+      const summary = document.querySelector("#tentacle-dropdown > summary");
+      if (checked.length === boxes.length) summary.textContent = "(all)";
+      else if (checked.length === 0) summary.textContent = "(none)";
+      else if (checked.length <= 2) summary.textContent = checked.map((cb) => cb.value).join(", ");
+      else summary.textContent = `${checked.length} selected`;
+    }
+
+    function fillTentacleDropdown(data) {
+      const values = [...new Set(data.map((row) => row.tg_tentacle_variant))].sort();
+      const panel = document.getElementById("tentacle-panel");
+      panel.replaceChildren(...values.map((v) => {
+        const label = document.createElement("label");
+        const cb = Object.assign(document.createElement("input"),
+          { type: "checkbox", className: "tentacle", value: v, checked: true });
+        cb.addEventListener("change", applyFilters);
+        label.append(cb, ` ${v}`);
+        return label;
+      }));
+    }
+
+    function fillValueCombos(data) {
+      document.querySelectorAll("select.filter-value").forEach((select) => {
+        const values = [...new Set(data.map((row) => row[select.dataset.field]))].sort();
+        select.replaceChildren(new Option("(all)", ""), ...values.map((v) => new Option(v, v)));
+      });
+    }
+
+    document.querySelectorAll("select.filter-type, select.filter-value, input.outcome")
+      .forEach((el) => el.addEventListener("change", applyFilters));
+    document.getElementById("filter-clear").addEventListener("click", () => {
+      document.querySelectorAll("select.filter-type").forEach((select) => (select.value = "="));
+      document.querySelectorAll("select.filter-value").forEach((select) => (select.value = ""));
+      document.querySelectorAll("input.tentacle").forEach((cb) => (cb.checked = true));
+      applyFilters();
+    });
+    // Close the dropdown when clicking outside of it.
+    document.addEventListener("click", (event) => {
+      const dropdown = document.getElementById("tentacle-dropdown");
+      if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
+    });
+    table.on("dataLoaded", (data) => {
+      fillValueCombos(data);
+      fillTentacleDropdown(data);
+      applyFilters();
+    });
     table.on("dataFiltered", (filters, rows) => {
       document.getElementById("count").textContent = `${rows.length} rows`;
     });
