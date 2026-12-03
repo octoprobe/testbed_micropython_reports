@@ -27,15 +27,20 @@
   <script>
     const table = new Tabulator("#table", {
       ajaxURL: "/data.json",
+      ajaxResponse: (url, params, response) => response.outcomes,
       height: "100%",
       layout: "fitDataStretch",
       columns: [
-        { title: "Testgroup", field: "testgroup", headerFilter: "input" },
-        { title: "Tentacle", field: "tentacle", headerFilter: "input" },
-        { title: "Run", field: "run", headerFilter: "input" },
-        { title: "MCU", field: "mcu", headerFilter: "input" },
+        { title: "Testgroup", field: "tg_testgroup", headerFilter: "input" },
+        { title: "Tentacle", field: "tg_tentacle_variant", headerFilter: "input" },
+        { title: "Run", field: "tg_run", headerFilter: "input" },
+        { title: "", field: "run_icon.icon", tooltip: (e, cell) => cell.getRow().getData().run_icon.term },
+        { title: "MCU", field: "tg_tentacle_mcu", headerFilter: "input" },
         { title: "Test", field: "name", headerFilter: "input" },
+        { title: "", field: "outcome_icon.icon", tooltip: (e, cell) => cell.getRow().getData().outcome_icon.term },
         { title: "Outcome", field: "outcome", headerFilter: "input" },
+        { title: "Runs", field: "cell_outcomes", headerFilter: "input" },
+        { title: "", field: "cell_icon.icon", tooltip: (e, cell) => cell.getRow().getData().cell_icon?.term },
         { title: "Text", field: "text", headerFilter: "input" },
       ],
     });
