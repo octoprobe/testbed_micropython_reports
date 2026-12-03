@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Testrun 810</title>
+  <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; font-family: sans-serif; }
+    body { display: flex; flex-direction: column; }
+    #controls { padding: 6px 10px; }
+    #controls label { margin-right: 12px; }
+    #table { flex: 1; min-height: 0; }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    Outcome:
+    <label><input type="checkbox" class="outcome" value="passed" checked> passed</label>
+    <label><input type="checkbox" class="outcome" value="failed" checked> failed</label>
+    <label><input type="checkbox" class="outcome" value="skipped" checked> skipped</label>
+    <label><input type="checkbox" class="outcome" value="error" checked> error</label>
+    <span id="count"></span>
+  </div>
+  <div id="table"></div>
+
+  <script>
+    const table = new Tabulator("#table", {
+      ajaxURL: "/data.json",
+      height: "100%",
+      layout: "fitDataStretch",
+      columns: [
+        { title: "Testgroup", field: "testgroup", headerFilter: "input" },
+        { title: "Tentacle", field: "tentacle", headerFilter: "input" },
+        { title: "Run", field: "run", headerFilter: "input" },
+        { title: "MCU", field: "mcu", headerFilter: "input" },
+        { title: "Test", field: "name", headerFilter: "input" },
+        { title: "Outcome", field: "outcome", headerFilter: "input" },
+        { title: "Text", field: "text", headerFilter: "input" },
+      ],
+    });
+
+    function applyOutcomeFilter() {
+      const outcomes = [...document.querySelectorAll("input.outcome:checked")].map((cb) => cb.value);
+      table.setFilter("outcome", "in", outcomes);
+    }
+
+    document.querySelectorAll("input.outcome").forEach((cb) => cb.addEventListener("change", applyOutcomeFilter));
+    table.on("dataLoaded", applyOutcomeFilter);
+    table.on("dataFiltered", (filters, rows) => {
+      document.getElementById("count").textContent = `${rows.length} rows`;
+    });
+  </script>
+</body>
+</html>
