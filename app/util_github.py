@@ -17,7 +17,7 @@ USER_HMAERKI = "hmaerki"
 MOCKED_GITHUB_RESULTS = False
 
 # Provoke errors if the environment variable is NOT defined
-EMAIL_USERS: list[str] = os.environ["EMAIL_USERS"].split(",")
+EMAIL_USERS: list[str] = os.environ.get("EMAIL_USERS", "hmaerki").split(",")
 
 
 # TODO: This method may probably be removed!
