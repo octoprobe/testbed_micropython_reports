@@ -19,7 +19,7 @@ A row in 'tests':
   * Contains the 'outcomes' fields which are equal for all testruns of a test.
   * 'outcome': the common outcome of all testruns, 'flaky' if they differ.
   * 'runs_html': per testrun a link to its log, for example
-       <a href="...,a/logger_20_info.log">a🌧️</a> <a href="...,b/logger_20_info.log">b☀️</a>
+       <a href="...,a/logger_20_info.log">a❌</a> <a href="...,b/logger_20_info.log">b✅</a>
 """
 
 from __future__ import annotations

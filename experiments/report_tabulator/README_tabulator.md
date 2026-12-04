@@ -18,7 +18,7 @@
 In the "Filter" table, every checkbox label is followed by three numbers, for example:
 
 ```
-esp32 (1099/3🌧️/1🔴)
+esp32 (1099/3❌/1🔴)
 ```
 
 The failed and error counts carry the outcome icon from the data (`outcome_icon.icon`).
