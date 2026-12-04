@@ -6,9 +6,11 @@ import tarfile
 import typing
 
 from fastapi import FastAPI, File, Form, HTTPException, Header, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from testbed_micropython.report_test import util_constants
+from testbed_micropython.report_test.util_detail_report_json import get_json
 
 from app import util_github, util_github2, util_logging, util_validate, util_webhooks
 
@@ -279,6 +281,47 @@ def reports(request: Request, read_github: bool = False):
             "list_reports": list_reports,
         },
     )
+
+
+def _directory_testresults(*, label: str) -> pathlib.Path:
+    """
+    label: Example: github_selfhosted_testrun_822
+    Returns: Example: /server/reports/github_selfhosted_testrun_822
+    """
+    directory = constants.DIRECTORY_REPORTS / label
+    if (
+        label.startswith(".")
+        or not (directory / util_constants.FILENAME_CONTEXT_JSON).is_file()
+    ):
+        raise HTTPException(status_code=404, detail=f"No testresults for '{label}'")
+    return directory
+
+
+@app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.html")
+def detail_report_html(label: str) -> FileResponse:
+    """
+    Example: http://localhost:8000/github_selfhosted_testrun_822/octoprobe_detail_report.html
+    The page loads its data from 'octoprobe_detail_report.json' in the same folder.
+    """
+    _directory_testresults(label=label)
+    return FileResponse(
+        DIRECTORY_TEMPLATES
+        / f"{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.html"
+    )
+
+
+@app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.json")
+def detail_report_json(request: Request, label: str) -> JSONResponse:
+    """
+    Example: http://localhost:8000/github_selfhosted_testrun_822/octoprobe_detail_report.json
+    """
+    data = get_json(
+        directory_testresults=_directory_testresults(label=label),
+        label=label,
+        # Example: http://localhost:8000
+        url_reports=str(request.base_url).rstrip("/"),
+    )
+    return JSONResponse(data)
 
 
 @app.get("/{path:path}", response_class=HTMLResponse)

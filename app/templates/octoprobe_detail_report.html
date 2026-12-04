@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Testrun 810</title>
+  <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; font-family: sans-serif; }
+    body { display: flex; flex-direction: column; }
+    #controls { padding: 6px 10px; }
+    #table { flex: 1; min-height: 0; }
+
+    details#filter { margin: 6px 10px 0; }
+    details#filter summary {
+      cursor: pointer;
+      background-color: rgb(243 244 246);
+      padding: 0.3rem;
+      font-weight: 600;
+    }
+    details#filter table { min-width: 100%; border-collapse: collapse; }
+    details#filter td.filter-all-none { white-space: nowrap; padding: 0.25rem 0.5rem; }
+    details#filter td.filter-all-none a {
+      margin-right: 0.5rem; color: rgb(51 65 85); text-decoration: underline; cursor: pointer;
+    }
+    details#filter td.filter-all-none a:hover { color: rgb(15 23 42); }
+    details#filter td {
+      padding: 0.25rem 1rem;
+      border: 1px solid rgb(226 232 240);
+      vertical-align: top;
+    }
+    details#filter td:first-child { white-space: nowrap; font-weight: 600; }
+    details#filter td:last-child label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      margin-right: 0.6rem;
+      white-space: nowrap;
+    }
+    details#filter td:last-child label input { height: 1rem; width: 1rem; }
+    details#filter span.filter-tuple { color: rgb(100 116 139); font-size: 0.85em; }
+    /* Options which match no row given the other categories' selection. */
+    details#filter td:last-child label.filter-option-empty { color: rgb(148 163 184); }
+    details#filter td:last-child label.filter-option-empty input {
+      accent-color: rgb(148 163 184);
+      opacity: 0.55;
+    }
+  </style>
+</head>
+<body>
+  <details id="filter" open>
+    <summary>Filter</summary>
+    <table>
+      <tbody id="filter_tbody"></tbody>
+    </table>
+  </details>
+  <div id="controls">
+    <button id="filter-reset">Reset filter</button>
+    <span id="count" title="all/failed/error"></span>
+  </div>
+  <div id="table"></div>
+
+  <script>
+    // Filter categories: one row in the 'Filter' table each.
+    // 'param': the url parameter to preset the filter, e.g. '?outcome=failed,flaky&mcu=esp32'.
+    const FILTER_CATEGORIES = [
+      { title: "FUT", field: "tg_required_fut", param: "fut" },
+      { title: "Testgroup", field: "tg_testgroup", param: "testgroup" },
+      { title: "MCU", field: "tg_tentacle_mcu", param: "mcu" },
+      { title: "Tentacle", field: "tg_tentacle_variant", param: "tentacle" },
+      { title: "Outcome", field: "outcome", param: "outcome" },
+    ];
+
+    // field -> Map(value -> {input, label, tuple})
+    const checkboxes = new Map();
+    let allData = [];
+    // outcome -> icon, taken from the data, e.g. {failed: "❌", error: "🔴"}.
+    let outcomeIcons = {};
+
+    let table = null;
+
+    function iconColumn(title, field) {
+      return {
+        title, field: `${field}.icon`, hozAlign: "center", headerHozAlign: "center",
+        tooltip: (e, cell) => cell.getRow().getData()[field]?.term,
+      };
+    }
+
+    function createTable(data) {
+      table = new Tabulator("#table", {
+        data,
+        height: "100%",
+        layout: "fitDataStretch",
+        columns: [
+          { title: "FUT", field: "tg_required_fut" },
+          { title: "Testgroup", field: "tg_testgroup" },
+          { title: "Test", field: "name" },
+          { title: "MCU", field: "tg_tentacle_mcu" },
+          {
+            title: "Tentacle", headerHozAlign: "center",
+            columns: [
+              { title: "serial", field: "tg_tentacle_serial" },
+              { title: "tag-variant", field: "tg_tentacle_tag_variant" },
+            ],
+          },
+          {
+            title: "testrun", headerHozAlign: "center",
+            columns: [
+              iconColumn("outcome", "outcome_icon"),
+              // '#': the count of testruns (1..3), derived from 'runs', e.g. "a b c".
+              {
+                title: "#", field: "runs_count", hozAlign: "right", headerHozAlign: "center", sorter: "number",
+                mutator: (value, data) => data.runs ? data.runs.split(" ").length : 0,
+              },
+              // 'runs_html': per testrun a link to its log, see run_0_extract_raw_data.py.
+              { title: "runs", field: "runs_html", formatter: "html", headerHozAlign: "center" },
+            ],
+          },
+        ],
+      });
+      table.on("tableBuilt", applyFilters);
+      table.on("dataFiltered", (filters, rows) => {
+        document.getElementById("count").textContent = formatTuple(rows.map((row) => row.getData()));
+      });
+    }
+
+    // '(all/failed/error)': see README_tabulator.md.
+    function formatTuple(rows) {
+      let failed = 0, error = 0;
+      for (const row of rows) {
+        if (row.outcome === "failed") failed++;
+        else if (row.outcome === "error") error++;
+      }
+      return `(${rows.length}/${failed}${outcomeIcons.failed ?? ""}/${error}${outcomeIcons.error ?? ""})`;
+    }
+
+    function checkedValues(field) {
+      const values = new Set();
+      for (const [value, cb] of checkboxes.get(field)) {
+        if (cb.input.checked) values.add(value);
+      }
+      return values;
+    }
+
+    function rowMatches(row, selection, skipField) {
+      for (const { field } of FILTER_CATEGORIES) {
+        if (field === skipField) continue;
+        if (!selection.get(field).has(row[field])) return false;
+      }
+      return true;
+    }
+
+    // For every option: the rows it contributes, given the selection in the other categories.
+    // Show them as '(all/failed/error)'; grey out options contributing nothing.
+    function updateOptionStates(selection) {
+      for (const { field } of FILTER_CATEGORIES) {
+        const rowsPerValue = new Map();
+        for (const row of allData) {
+          if (!rowMatches(row, selection, field)) continue;
+          if (!rowsPerValue.has(row[field])) rowsPerValue.set(row[field], []);
+          rowsPerValue.get(row[field]).push(row);
+        }
+        for (const [value, cb] of checkboxes.get(field)) {
+          const rows = rowsPerValue.get(value);
+          cb.label.classList.toggle("filter-option-empty", !rows);
+          cb.tuple.textContent = formatTuple(rows ?? []);
+        }
+      }
+    }
+
+    function setAll(field, checked) {
+      for (const cb of checkboxes.get(field).values()) cb.input.checked = checked;
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const selection = new Map(FILTER_CATEGORIES.map(({ field }) => [field, checkedValues(field)]));
+      table.setFilter((row) => rowMatches(row, selection, null));
+      updateOptionStates(selection);
+    }
+
+    function buildFilterTable(data) {
+      const tbody = document.getElementById("filter_tbody");
+      tbody.replaceChildren();
+      checkboxes.clear();
+      for (const { title, field } of FILTER_CATEGORIES) {
+        const tr = tbody.insertRow();
+        tr.insertCell().textContent = title;
+        const tdAllNone = tr.insertCell();
+        tdAllNone.className = "filter-all-none";
+        for (const [name, checked] of [["all", true], ["none", false]]) {
+          const link = document.createElement("a");
+          link.href = "#";
+          link.textContent = name;
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            setAll(field, checked);
+          });
+          tdAllNone.appendChild(link);
+        }
+        const tdCheckboxes = tr.insertCell();
+        const perValue = new Map();
+        checkboxes.set(field, perValue);
+        const values = [...new Set(data.map((row) => row[field]))].sort();
+        for (const value of values) {
+          const label = document.createElement("label");
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.value = value;
+          input.checked = true;
+          input.addEventListener("change", applyFilters);
+          const tuple = document.createElement("span");
+          tuple.className = "filter-tuple";
+          tuple.title = "all/failed/error";
+          label.append(input, document.createTextNode(value), tuple);
+          tdCheckboxes.appendChild(label);
+          perValue.set(value, { input, label, tuple });
+        }
+      }
+    }
+
+    // Preset the filters from the url, e.g. '?outcome=failed,flaky&mcu=esp32':
+    // For a given parameter only the listed values are checked.
+    // Categories without parameter stay all checked.
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      for (const { field, param } of FILTER_CATEGORIES) {
+        if (!params.has(param)) continue;
+        const selected = new Set(params.getAll(param).flatMap((v) => v.split(",")).map((v) => v.trim()));
+        for (const [value, cb] of checkboxes.get(field)) cb.input.checked = selected.has(value);
+      }
+    }
+
+    document.getElementById("filter-reset").addEventListener("click", () => {
+      for (const perValue of checkboxes.values()) {
+        for (const cb of perValue.values()) cb.input.checked = true;
+      }
+      applyFilters();
+    });
+    // Relative url: octoprobe_detail_report.json from the folder of this page.
+    // The server builds the json on request: this may take a while. Show progress and errors.
+    const elementCount = document.getElementById("count");
+    const timeStart = Date.now();
+    const timerLoading = setInterval(() => {
+      elementCount.textContent = `Loading data... ${Math.round((Date.now() - timeStart) / 1000)}s`;
+    }, 1000);
+    elementCount.textContent = "Loading data...";
+    fetch("octoprobe_detail_report.json")
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        return response.json();
+      })
+      .then((response) => {
+        clearInterval(timerLoading);
+        // 'tests': one row per test and tentacle, the testruns merged.
+        allData = response.tests;
+        outcomeIcons = Object.fromEntries(allData.map((row) => [row.outcome, row.outcome_icon.icon]));
+        buildFilterTable(allData);
+        applyUrlParams();
+        createTable(allData);
+      })
+      .catch((error) => {
+        clearInterval(timerLoading);
+        console.error(error);
+        elementCount.textContent = `Failed to load 'octoprobe_detail_report.json': ${error}`;
+        elementCount.style.color = "red";
+      });
+  </script>
+</body>
+</html>
