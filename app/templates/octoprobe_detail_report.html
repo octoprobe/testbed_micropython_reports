@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Testrun 810</title>
+  <title>Detail Report</title>
   <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
   <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
   <style>
@@ -75,16 +75,39 @@
     // field -> Map(value -> {input, label, tuple})
     const checkboxes = new Map();
     let allData = [];
-    // outcome -> icon, taken from the data, e.g. {failed: "❌", error: "🔴"}.
+    // outcome -> icon, taken from the data ('icons'), e.g. {failed: "❌", error: "🔴"}.
     let outcomeIcons = {};
 
     let table = null;
 
-    function iconColumn(title, field) {
-      return {
-        title, field: `${field}.icon`, hozAlign: "center", headerHozAlign: "center",
-        tooltip: (e, cell) => cell.getRow().getData()[field]?.term,
-      };
+    // Escape text for html attributes and content.
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    }
+
+    // The json (see util_detail_report_json.py) -> one flat row per test.
+    // The fields of the testgroup are copied into the row with prefix 'tg_'.
+    function rowsFromJson(json) {
+      return json.tests.map((test, id) => {
+        const tg = json.testgroups[test.tg];
+        const runs = Object.entries(test.runs);
+        return {
+          id,
+          tg_required_fut: tg.required_fut,
+          tg_testgroup: tg.testgroup,
+          tg_tentacle_mcu: tg.tentacle_mcu,
+          tg_tentacle_variant: tg.tentacle_variant,
+          tg_tentacle_serial: tg.tentacle_serial,
+          tg_tentacle_tag_variant: tg.tentacle_tag_variant,
+          name: test.name,
+          outcome: test.outcome,
+          runs_count: runs.length,
+          // Per testrun a link to its log, e.g. 'a❌ b✅'
+          runs_html: runs.map(([run, outcome]) =>
+            `<a href="${escapeHtml(tg.logs[run])}" title="${escapeHtml(`${run}: ${outcome}`)}" target="_blank" rel="noopener">${escapeHtml(run)}${outcomeIcons[outcome] ?? ""}</a>`
+          ).join(" "),
+        };
+      });
     }
 
     function createTable(data) {
@@ -107,13 +130,14 @@
           {
             title: "testrun", headerHozAlign: "center",
             columns: [
-              iconColumn("outcome", "outcome_icon"),
-              // '#': the count of testruns (1..3), derived from 'runs', e.g. "a b c".
               {
-                title: "#", field: "runs_count", hozAlign: "right", headerHozAlign: "center", sorter: "number",
-                mutator: (value, data) => data.runs ? data.runs.split(" ").length : 0,
+                title: "outcome", field: "outcome", hozAlign: "center", headerHozAlign: "center",
+                formatter: (cell) => outcomeIcons[cell.getValue()] ?? cell.getValue(),
+                tooltip: (e, cell) => cell.getValue(),
               },
-              // 'runs_html': per testrun a link to its log, see run_0_extract_raw_data.py.
+              // '#': the count of testruns (1..3)
+              { title: "#", field: "runs_count", hozAlign: "right", headerHozAlign: "center", sorter: "number" },
+              // 'runs_html': per testrun a link to its log, see rowsFromJson().
               { title: "runs", field: "runs_html", formatter: "html", headerHozAlign: "center" },
             ],
           },
@@ -304,9 +328,10 @@
       })
       .then((response) => {
         clearInterval(timerLoading);
-        // 'tests': one row per test and tentacle, the testruns merged.
-        allData = response.tests;
-        outcomeIcons = Object.fromEntries(allData.map((row) => [row.outcome, row.outcome_icon.icon]));
+        document.title = response.label;
+        outcomeIcons = response.icons;
+        // One row per test and tentacle, the testruns merged.
+        allData = rowsFromJson(response);
         buildFilterTable(allData);
         applyUrlParams();
         createTable(allData);

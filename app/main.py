@@ -6,11 +6,11 @@ import tarfile
 import typing
 
 from fastapi import FastAPI, File, Form, HTTPException, Header, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from testbed_micropython.report_test import util_constants
-from testbed_micropython.report_test.util_detail_report_json import get_json
+from testbed_micropython.report_test.util_detail_report_json import DetailReport
 
 from app import util_github, util_github2, util_logging, util_validate, util_webhooks
 
@@ -311,17 +311,17 @@ def detail_report_html(label: str) -> FileResponse:
 
 
 @app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.json")
-def detail_report_json(request: Request, label: str) -> JSONResponse:
+def detail_report_json(request: Request, label: str) -> Response:
     """
     Example: http://localhost:8000/github_selfhosted_testrun_822/octoprobe_detail_report.json
     """
-    data = get_json(
+    report = DetailReport.factory(
         directory_testresults=_directory_testresults(label=label),
         label=label,
         # Example: http://localhost:8000
         url_reports=str(request.base_url).rstrip("/"),
     )
-    return JSONResponse(data)
+    return Response(content=report.json(indent=None), media_type="application/json")
 
 
 @app.get("/{path:path}", response_class=HTMLResponse)
