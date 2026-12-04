@@ -237,7 +237,8 @@
       }
       applyFilters();
     });
-    fetch("/data.json")
+    // Relative url: octoprobe_detail_report.json from the folder of this page.
+    fetch("octoprobe_detail_report.json")
       .then((response) => response.json())
       .then((response) => {
         // 'tests': one row per test and tentacle, the testruns merged.

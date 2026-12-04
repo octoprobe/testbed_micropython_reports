@@ -54,7 +54,7 @@ DIRECTORY_TESTDATA = (
     / "test_report_summary"
     / "testdata_testrun_810"
 )
-FILENAME_JSON = DIRECTORY_OF_THIS_FILE / f"{DIRECTORY_TESTDATA.name}.json"
+FILENAME_JSON = DIRECTORY_OF_THIS_FILE / "octoprobe_detail_report.json"
 
 URL_REPORTS = "https://reports.octoprobe.org"
 LABEL = "github_selfhosted_testrun_810"

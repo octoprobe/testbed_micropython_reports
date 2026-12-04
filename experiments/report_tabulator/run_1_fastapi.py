@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 
 DIRECTORY_OF_THIS_FILE = pathlib.Path(__file__).parent
 FILENAME_INDEX = DIRECTORY_OF_THIS_FILE / "index.html"
-FILENAME_JSON = DIRECTORY_OF_THIS_FILE / "testdata_testrun_810.json"
+FILENAME_JSON = DIRECTORY_OF_THIS_FILE / "octoprobe_detail_report.json"
 
 app = FastAPI()
 
@@ -25,7 +25,7 @@ def index() -> FileResponse:
     return FileResponse(FILENAME_INDEX)
 
 
-@app.get("/data.json")
+@app.get(f"/{FILENAME_JSON.name}")
 def data() -> FileResponse:
     return FileResponse(FILENAME_JSON)
 
