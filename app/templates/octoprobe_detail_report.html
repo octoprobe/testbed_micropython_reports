@@ -102,7 +102,7 @@
           tg_required_fut: tg.required_fut,
           tg_testgroup: tg.testgroup,
           tg_tentacle_mcu: tg.tentacle_mcu,
-          tg_tentacle_variant: tg.tentacle_variant,
+          tg_tentacle_variant: `${tg.tentacle_serial}-${tg.tentacle_tag_variant}`,
           tg_tentacle_serial: tg.tentacle_serial,
           tg_tentacle_tag_variant: tg.tentacle_tag_variant,
           name: test.name,
