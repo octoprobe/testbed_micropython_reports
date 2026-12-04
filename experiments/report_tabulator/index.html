@@ -74,6 +74,12 @@
       layout: "fitDataStretch",
       columns: [
         {
+          title: "FUT", field: "tg_required_fut",
+          headerFilter: "list",
+          headerFilterParams: { valuesLookup: true, sort: "asc", multiselect: true, clearable: true },
+          headerFilterFunc: "in",
+        },
+        {
           title: "Testgroup", field: "tg_testgroup",
           headerFilter: "list",
           headerFilterParams: { valuesLookup: true, sort: "asc", multiselect: true, clearable: true },
