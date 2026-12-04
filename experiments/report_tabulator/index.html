@@ -38,14 +38,14 @@
         <select multiple class="adv-select hidden" data-field="tg_tentacle_variant"></select>
       </div>
     </span>
-    <span class="filter"><span class="filter-label">Outcome</span>
-      <div class="inline-block align-middle w-80">
-        <select multiple class="adv-select hidden" data-field="outcome"></select>
-      </div>
-    </span>
     <span class="filter"><span class="filter-label">MCU</span>
       <div class="inline-block align-middle w-80">
         <select multiple class="adv-select hidden" data-field="tg_tentacle_mcu"></select>
+      </div>
+    </span>
+    <span class="filter"><span class="filter-label">Outcome</span>
+      <div class="inline-block align-middle w-80">
+        <select multiple class="adv-select hidden" data-field="outcome"></select>
       </div>
     </span>
     <button id="filter-clear">Clear filters</button>
@@ -85,21 +85,11 @@
           headerFilterParams: { valuesLookup: true, sort: "asc", multiselect: true, clearable: true },
           headerFilterFunc: "in",
         },
+        { title: "Test", field: "name", headerFilter: "input" },
+        { title: "MCU", field: "tg_tentacle_mcu", headerFilter: "input" },
         { title: "Tentacle", field: "tg_tentacle_variant", headerFilter: "input" },
         { title: "Run", field: "tg_run", headerFilter: "input" },
-        { title: "", field: "run_icon.icon", tooltip: (e, cell) => cell.getRow().getData().run_icon.term },
-        { title: "MCU", field: "tg_tentacle_mcu", headerFilter: "input" },
-        { title: "Test", field: "name", headerFilter: "input" },
-        { title: "", field: "outcome_icon.icon", tooltip: (e, cell) => cell.getRow().getData().outcome_icon.term },
-        {
-          title: "Outcome", field: "outcome",
-          headerFilter: "list",
-          headerFilterParams: { valuesLookup: true, sort: "asc", multiselect: true, clearable: true },
-          headerFilterFunc: "in",
-        },
-        { title: "Runs", field: "cell_outcomes", headerFilter: "input" },
-        { title: "", field: "cell_icon.icon", tooltip: (e, cell) => cell.getRow().getData().cell_icon?.term },
-        { title: "Text", field: "text", headerFilter: "input" },
+        { title: "Outcome", field: "outcome_icon.icon", tooltip: (e, cell) => cell.getRow().getData().outcome_icon.term },
       ],
     });
 
