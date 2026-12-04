@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octoprobe test report - demoreport_a</title>
+<style>
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 2em auto;
+    max-width: 60em;
+    padding: 0 1em;
+    color: #222;
+  }
+  h1, h2, h3 {
+    color: #114477;
+  }
+  code, pre {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background-color: #f4f4f4;
+  }
+  pre {
+    padding: 0.7em;
+    overflow-x: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 1em 0;
+  }
+  th, td {
+    border: 1px solid #999;
+    padding: 0.3em 0.6em;
+    text-align: center;
+  }
+  th {
+    background-color: #eef3f8;
+  }
+  td.left {
+    text-align: left;
+  }
+  /* Unicode symbol rendered bigger */
+  .icon-big {
+    font-size: 2em;
+    line-height: 1;
+  }
+  /* Unicode symbol blinking (web pages only, ignored by most email clients) */
+  .icon-blink {
+    animation: blink 1s step-start infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0.15; }
+  }
+  /* Rotate cell text by 90 degrees */
+  .rot90 {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  /* Hidden text: invisible on screen, still present in the source */
+  .hidden {
+    display: none;
+  }
+  details {
+    margin: 0.5em 0;
+  }
+  details > summary {
+    cursor: pointer;
+    font-weight: bold;
+  }
+  a.icon-link {
+    text-decoration: none;
+  }
+  .legend td {
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+
+<!-- Hidden machine readable metadata, as used by octoprobe_pr_compact.md -->
+<!-- octoprobe-pr-report: {"sha": "a2bbe57bc517542e5be23139ba250889a123c59a", "status": "ok", "datetime": "2026-11-16_12-47-44+0100"} -->
+
+<h1>Octoprobe test report <span class="icon-big" title="flaky: some tests passed, others failed">🌦️</span></h1>
+
+<ul>
+  <li>Trigger: github ci pipeline</li>
+  <li>Testbed: ch_hans_1 testbed_micropython</li>
+  <li>Start - End: 2026-11-16_12-47-44+0100 - 2026-11-16_13-29-58+0100</li>
+  <li>Duration: 42min, 28064 tests run, 90ms/test</li>
+  <li>Logdirectory:
+    <a href="https://reports.octoprobe.org/github_selfhosted_testrun_816/">github_selfhosted_testrun_816</a>
+  </li>
+</ul>
+
+<h2>Legend</h2>
+
+<table class="legend">
+  <tr>
+    <th>Topic</th>
+    <th>Term</th>
+    <th>Icon</th>
+    <th>Comments</th>
+  </tr>
+  <tr>
+    <td rowspan="3">Test outcome</td>
+    <td>passed</td>
+    <td class="icon-big" title="passed">☀️</td>
+    <td>One or more tests passed.</td>
+  </tr>
+  <tr>
+    <td>flaky</td>
+    <td class="icon-big" title="flaky">🌦️</td>
+    <td>Some tests passed, others failed.</td>
+  </tr>
+  <tr>
+    <td>failed</td>
+    <td class="icon-big" title="failed">🌧️</td>
+    <td>All tests failed.</td>
+  </tr>
+  <tr>
+    <td rowspan="2">Test run</td>
+    <td>success</td>
+    <td class="icon-big" title="success">🔵</td>
+    <td>The test could be executed successfully. The test outcome is valid.</td>
+  </tr>
+  <tr>
+    <td>error</td>
+    <td class="icon-big icon-blink" title="error">🔴</td>
+    <td>The test could not be executed. For example the flashing failed.
+        There is NO test outcome. (Icon blinks on web pages.)</td>
+  </tr>
+</table>
+
+<h2>Results by board</h2>
+
+<p>
+  Header with multiple rows using <code>colspan</code>/<code>rowspan</code>.
+  Each icon carries a <code>title</code> (hover tooltip) and links to the corresponding logfile.
+</p>
+
+<table>
+  <tr>
+    <th rowspan="2">Test</th>
+    <th colspan="2">esp32</th>
+    <th colspan="2">rp2</th>
+    <th rowspan="2" class="rot90">stm32 PYBV11</th>
+  </tr>
+  <tr>
+    <th>C3</th>
+    <th>C6</th>
+    <th>pico</th>
+    <th>pico2</th>
+  </tr>
+  <tr>
+    <td class="left">RUN-TESTS_STANDARD</td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="flaky: 2 of 5 attempts failed">🌦️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="failed">🌧️</a></td>
+  </tr>
+  <tr>
+    <td class="left">RUN-TESTS_EXTMOD_HARDWARE</td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <!-- colspan in a data row: same result for both rp2 boards -->
+    <td colspan="2"><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed on both rp2 boards">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="error: flashing failed">🔴</a></td>
+  </tr>
+  <tr>
+    <td class="left">RUN-PERFBENCH</td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <!-- Cell with long text and defined line breaks -->
+    <td>🌦️<br><a href="https://reports.octoprobe.org/github_selfhosted_testrun_816/">xfail_master_478.json</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+  </tr>
+</table>
+
+<h2>Details</h2>
+
+<!-- Open/Close sections: <details> works on github and web pages; emails fall back to always-open -->
+<details>
+  <summary>🌧️ RUN-TESTS_STANDARD on PYBV11: 3 tests failed</summary>
+  <pre>
+FAIL  extmod/machine_uart_tx.py
+FAIL  extmod/machine_i2c_target.py
+FAIL  ports/stm32/adcall.py
+  </pre>
+  <p>Logoutput:
+    <a href="https://reports.octoprobe.org/github_selfhosted_testrun_816/logger_20_info.log">logger_20_info.log</a>
+  </p>
+</details>
+
+<details open>
+  <summary>🔴 RUN-TESTS_EXTMOD_HARDWARE on PYBV11: flashing failed (section initially open)</summary>
+  <pre>
+TimeoutError: Failed to enter DFU mode after 3 attempts.
+  </pre>
+</details>
+
+<details>
+  <summary>git log Repo Firmware: micropython@master 350908a</summary>
+  <pre>
+350908ad35 (HEAD -> master) tests/target_wiring: Split out TEENSY40 into separate target wiring.
+a1904dd8a9 tests/target_wiring: Add wiring for ESP32, C2, C3, C5, C6, S2, S3, H2.
+25062a529f tests: Convert machine_i2c_target.py to use target wiring.
+d7cae469ae rp2/modules: Refactor _boot startup code into a function.
+  </pre>
+</details>
+
+<h2>Hidden text</h2>
+
+<p>
+  The next paragraph contains hidden text (<code>display: none</code>):
+  it is invisible on screen but present in the HTML source.
+</p>
+
+<p>
+  Visible text before.
+  <span class="hidden">This text is hidden via CSS: internal-marker-4711.</span>
+  Visible text after.
+</p>
+
+<hr>
+<p><small>Generated by octoprobe testbed_micropython — demoreport_a (format experiment)</small></p>
+
+</body>
+</html>

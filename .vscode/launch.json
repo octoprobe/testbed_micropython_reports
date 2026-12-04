@@ -77,7 +77,7 @@
             "module": "testbed_micropython.mptest.cli",
             "cwd": "${workspaceFolder:testbed_micropython_reports}",
             "args": [
-                "reports",
+                "dir_reports",
                 "--reports=${workspaceFolder:testbed_micropython_reports}/reports",
                 "--url-reports=http://localhost:8000",
                 "--count=1",
