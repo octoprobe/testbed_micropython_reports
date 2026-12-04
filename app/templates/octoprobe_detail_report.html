@@ -2,17 +2,19 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Detail Report</title>
+  <title>Octoprobe Detail Report</title>
   <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
   <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
   <style>
     html, body { height: 100%; margin: 0; font-family: sans-serif; }
     body { display: flex; flex-direction: column; }
     #controls { padding: 6px 10px; }
+    h1 { margin-left: 10px; margin-right: 10px; }
     #table { flex: 1; min-height: 0; }
 
-    details#filter { margin: 6px 10px 0; }
-    details#filter summary {
+    /* By id: the header fragment contains <details> ('git log') which must not be styled. */
+    details#details, details#filter { margin: 6px 10px 0; }
+    details#details summary, details#filter summary {
       cursor: pointer;
       background-color: rgb(243 244 246);
       padding: 0.3rem;
@@ -48,17 +50,23 @@
   </style>
 </head>
 <body>
-  <details id="filter" open>
+  <h1>Octoprobe detail report</h1>
+  <details id="details" closed>
+    <summary>Details</summary>
+    <!-- Filled with 'octoprobe_detail_header.html' from the folder of this page: see loadHeader(). -->
+    <div id="octoprobe_detail_header"></div>
+  </details>
+  <details id="filter" filter>
     <summary>Filter</summary>
     <table>
       <tbody id="filter_tbody"></tbody>
     </table>
+    <div id="controls">
+      <button id="filter-reset">Reset filter</button>
+      <button id="copy-link" title="Copy a link to this page with the current filter">Copy Link</button>
+      <span id="count" title="all/failed/error"></span>
+    </div>
   </details>
-  <div id="controls">
-    <button id="filter-reset">Reset filter</button>
-    <button id="copy-link" title="Copy a link to this page with the current filter">Copy Link</button>
-    <span id="count" title="all/failed/error"></span>
-  </div>
   <div id="table"></div>
 
   <script>
@@ -320,6 +328,19 @@
       applyFilters();
     });
     // Relative url: octoprobe_detail_report.json from the folder of this page.
+    // The header of the summary report, written by ReportRenderer.render() into the folder of this page.
+    // Missing for reports created before the header was introduced: the page works without it.
+    function loadHeader() {
+      fetch("octoprobe_detail_header.html")
+        .then((response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+          return response.text();
+        })
+        .then((html) => { document.getElementById("octoprobe_detail_header").innerHTML = html; })
+        .catch((error) => console.warn("No 'octoprobe_detail_header.html':", error));
+    }
+    loadHeader();
+
     // The server builds the json on request: this may take a while. Show progress and errors.
     const elementCount = document.getElementById("count");
     const timeStart = Date.now();
