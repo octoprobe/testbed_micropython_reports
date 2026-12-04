@@ -19,6 +19,14 @@
       font-weight: 600;
     }
     details#filter table { min-width: 100%; border-collapse: collapse; }
+    details#filter th {
+      padding: 0.25rem 0.5rem;
+      border: 1px solid rgb(226 232 240);
+      font-weight: 600;
+      text-align: center;
+    }
+    details#filter td.filter-all-none { text-align: center; padding: 0.25rem 0.5rem; }
+    details#filter td.filter-all-none input { height: 1rem; width: 1rem; }
     details#filter td {
       padding: 0.25rem 1rem;
       border: 1px solid rgb(226 232 240);
@@ -45,6 +53,7 @@
   <details id="filter" open>
     <summary>Filter</summary>
     <table>
+      <thead><tr><th></th><th>all</th><th>none</th><th></th></tr></thead>
       <tbody id="filter_tbody"></tbody>
     </table>
   </details>
@@ -66,6 +75,8 @@
 
     // field -> Map(value -> {input, label})
     const checkboxes = new Map();
+    // field -> {all: input, none: input}
+    const allNoneInputs = new Map();
     let allData = [];
 
     const table = new Tabulator("#table", {
@@ -113,19 +124,49 @@
       }
     }
 
+    function setAll(field, checked) {
+      for (const cb of checkboxes.get(field).values()) cb.input.checked = checked;
+      applyFilters();
+    }
+
+    // 'all' is checked if every value is checked, 'none' if no value is checked.
+    function updateAllNoneStates(selection) {
+      for (const [field, { all, none }] of allNoneInputs) {
+        const nChecked = selection.get(field).size;
+        all.checked = nChecked === checkboxes.get(field).size;
+        none.checked = nChecked === 0;
+      }
+    }
+
     function applyFilters() {
       const selection = new Map(FILTER_CATEGORIES.map(({ field }) => [field, checkedValues(field)]));
       table.setFilter((row) => rowMatches(row, selection, null));
       updateGreyStates(selection);
+      updateAllNoneStates(selection);
     }
 
     function buildFilterTable(data) {
       const tbody = document.getElementById("filter_tbody");
       tbody.replaceChildren();
       checkboxes.clear();
+      allNoneInputs.clear();
       for (const { title, field } of FILTER_CATEGORIES) {
         const tr = tbody.insertRow();
         tr.insertCell().textContent = title;
+        // 'all' checks every value; unchecking it unchecks every value.
+        const all = document.createElement("input");
+        all.type = "checkbox";
+        all.addEventListener("change", () => setAll(field, all.checked));
+        // 'none' unchecks every value; unchecking it checks every value.
+        const none = document.createElement("input");
+        none.type = "checkbox";
+        none.addEventListener("change", () => setAll(field, !none.checked));
+        for (const input of [all, none]) {
+          const td = tr.insertCell();
+          td.className = "filter-all-none";
+          td.appendChild(input);
+        }
+        allNoneInputs.set(field, { all, none });
         const tdCheckboxes = tr.insertCell();
         const perValue = new Map();
         checkboxes.set(field, perValue);
