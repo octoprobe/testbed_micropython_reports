@@ -311,15 +311,13 @@ def detail_report_html(label: str) -> FileResponse:
 
 
 @app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.json")
-def detail_report_json(request: Request, label: str) -> Response:
+def detail_report_json(label: str) -> Response:
     """
     Example: http://localhost:8000/github_selfhosted_testrun_822/octoprobe_detail_report.json
     """
     report = DetailReport.factory(
         directory_testresults=_directory_testresults(label=label),
         label=label,
-        # Example: http://localhost:8000
-        url_reports=str(request.base_url).rstrip("/"),
     )
     return Response(content=report.json(indent=None), media_type="application/json")
 

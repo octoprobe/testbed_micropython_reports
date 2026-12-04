@@ -85,6 +85,13 @@
       return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     }
 
+    // The results of a testrun, relative to this page, see util_detail_report_json.py.
+    // Example: ./RUN-TESTS_STANDARD_VIA_MPY@472b-ESP32_S3_DEVKIT,a/testresults.txt
+    function urlTestrun(tg, run, outcome) {
+      const filename = (outcome !== "error" && tg.has_testresults) ? "testresults.txt" : "logger_20_info.log";
+      return encodeURI(`./${tg.testgroup}@${tg.tentacle_variant_role},${run}/${filename}`);
+    }
+
     // The json (see util_detail_report_json.py) -> one flat row per test.
     // The fields of the testgroup are copied into the row with prefix 'tg_'.
     function rowsFromJson(json) {
@@ -102,9 +109,9 @@
           name: test.name,
           outcome: test.outcome,
           runs_count: runs.length,
-          // Per testrun a link to its log, e.g. 'a❌ b✅'
+          // Per testrun a link to its log, e.g. '❌ ✅ ✅', title e.g. 'a failed'
           runs_html: runs.map(([run, outcome]) =>
-            `<a href="${escapeHtml(tg.logs[run])}" title="${escapeHtml(`${run}: ${outcome}`)}" target="_blank" rel="noopener">${escapeHtml(run)}${outcomeIcons[outcome] ?? ""}</a>`
+            `<a href="${escapeHtml(urlTestrun(tg, run, outcome))}" title="${escapeHtml(`${run} ${outcome}`)}" target="_blank" rel="noopener">${escapeHtml(outcomeIcons[outcome] ?? outcome)}</a>`
           ).join(" "),
         };
       });
