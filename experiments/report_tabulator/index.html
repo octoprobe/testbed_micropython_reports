@@ -41,6 +41,7 @@
       white-space: nowrap;
     }
     details#filter td:last-child label input { height: 1rem; width: 1rem; }
+    details#filter span.filter-tuple { color: rgb(100 116 139); font-size: 0.85em; }
     /* Options which match no row given the other categories' selection. */
     details#filter td:last-child label.filter-option-empty { color: rgb(148 163 184); }
     details#filter td:last-child label.filter-option-empty input {
@@ -72,7 +73,7 @@
       { title: "Outcome", field: "outcome" },
     ];
 
-    // field -> Map(value -> {input, label})
+    // field -> Map(value -> {input, label, tuple})
     const checkboxes = new Map();
     let allData = [];
     // outcome -> icon, taken from the data, e.g. {failed: "🌧️", error: "🔴"}.
@@ -101,7 +102,7 @@
         if (row.outcome === "failed") failed++;
         else if (row.outcome === "error") error++;
       }
-      return `(${rows.length}/${failed} ${outcomeIcons.failed ?? ""}/${error} ${outcomeIcons.error ?? ""})`;
+      return `(${rows.length}/${failed}${outcomeIcons.failed ?? ""}/${error}${outcomeIcons.error ?? ""})`;
     }
 
     function checkedValues(field) {
@@ -120,15 +121,20 @@
       return true;
     }
 
-    // Grey out options which would not show any row, given the selection in the other categories.
-    function updateGreyStates(selection) {
+    // For every option: the rows it contributes, given the selection in the other categories.
+    // Show them as '(all/failed/error)'; grey out options contributing nothing.
+    function updateOptionStates(selection) {
       for (const { field } of FILTER_CATEGORIES) {
-        const reachable = new Set();
+        const rowsPerValue = new Map();
         for (const row of allData) {
-          if (rowMatches(row, selection, field)) reachable.add(row[field]);
+          if (!rowMatches(row, selection, field)) continue;
+          if (!rowsPerValue.has(row[field])) rowsPerValue.set(row[field], []);
+          rowsPerValue.get(row[field]).push(row);
         }
         for (const [value, cb] of checkboxes.get(field)) {
-          cb.label.classList.toggle("filter-option-empty", !reachable.has(value));
+          const rows = rowsPerValue.get(value);
+          cb.label.classList.toggle("filter-option-empty", !rows);
+          cb.tuple.textContent = formatTuple(rows ?? []);
         }
       }
     }
@@ -141,7 +147,7 @@
     function applyFilters() {
       const selection = new Map(FILTER_CATEGORIES.map(({ field }) => [field, checkedValues(field)]));
       table.setFilter((row) => rowMatches(row, selection, null));
-      updateGreyStates(selection);
+      updateOptionStates(selection);
     }
 
     function buildFilterTable(data) {
@@ -172,9 +178,12 @@
           input.value = value;
           input.checked = true;
           input.addEventListener("change", applyFilters);
-          label.append(input, document.createTextNode(value));
+          const tuple = document.createElement("span");
+          tuple.className = "filter-tuple";
+          tuple.title = "all/failed/error";
+          label.append(input, document.createTextNode(value), tuple);
           tdCheckboxes.appendChild(label);
-          perValue.set(value, { input, label });
+          perValue.set(value, { input, label, tuple });
         }
       }
     }

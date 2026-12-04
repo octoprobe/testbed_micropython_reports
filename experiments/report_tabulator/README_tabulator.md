@@ -18,7 +18,7 @@
 In the "Filter" table, every checkbox label is followed by three numbers, for example:
 
 ```
-esp32 (1099/3 🌧️/1 🔴)
+esp32 (1099/3🌧️/1🔴)
 ```
 
 The failed and error counts carry the outcome icon from the data (`outcome_icon.icon`).
@@ -34,6 +34,8 @@ The numbers count the test results (rows) for this value:
 `passed` and `skipped` are not shown separately: they are part of `all`.
 
 The counts take the selection in the *other* filter rows into account, but not the
-selection in the value's own row. So `esp32 (1099/3/1)` means: with the current
-selection of FUT, Testgroup, Tentacle and Outcome, ticking `esp32` adds 1099 results,
-3 failed and 1 error. A value showing `(0/0/0)` matches no result and is greyed out.
+selection in the value's own row. So a tuple is the share this value contributes:
+
+* The tuples of the ticked boxes in one row add up to the total shown next to "Reset filter".
+* Unticking a box removes exactly its tuple from the total; ticking an unticked box adds exactly its tuple.
+* A box contributing nothing is greyed out and shows `(0/0/0)`.
