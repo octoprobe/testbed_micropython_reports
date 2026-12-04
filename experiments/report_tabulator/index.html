@@ -5,67 +5,68 @@
   <title>Testrun 810</title>
   <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
   <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
-  <!-- Tailwind (browser build) + Preline, required for the advanced select -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <script src="https://cdn.jsdelivr.net/npm/preline/dist/index.js"></script>
-  <style type="text/tailwindcss">
-    /* Preline variants (normally imported from preline/variants.css) */
-    @custom-variant hs-selected (.selected &, &.selected);
-    @custom-variant hs-select-disabled (.disabled &, &.disabled);
-  </style>
   <style>
     html, body { height: 100%; margin: 0; font-family: sans-serif; }
     body { display: flex; flex-direction: column; }
-    #filters, #controls { padding: 6px 10px; }
-    #filters .filter { display: block; margin-bottom: 4px; }
-    #filters .filter-label { display: inline-block; width: 80px; }
-    /* Tailwind preflight resets native widgets; restore the plain ones. */
-    #filters select, #filters button {
-      border: 1px solid #999; border-radius: 3px; background: #fff; padding: 1px 6px;
-    }
+    #controls { padding: 6px 10px; }
     #table { flex: 1; min-height: 0; }
+
+    details#filter { margin: 6px 10px 0; }
+    details#filter summary {
+      cursor: pointer;
+      background-color: rgb(243 244 246);
+      padding: 0.3rem;
+      font-weight: 600;
+    }
+    details#filter table { min-width: 100%; border-collapse: collapse; }
+    details#filter td {
+      padding: 0.25rem 1rem;
+      border: 1px solid rgb(226 232 240);
+      vertical-align: top;
+    }
+    details#filter td:first-child { white-space: nowrap; font-weight: 600; }
+    details#filter td:last-child label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      margin-right: 0.6rem;
+      white-space: nowrap;
+    }
+    details#filter td:last-child label input { height: 1rem; width: 1rem; }
+    /* Options which match no row given the other categories' selection. */
+    details#filter td:last-child label.filter-option-empty { color: rgb(148 163 184); }
+    details#filter td:last-child label.filter-option-empty input {
+      accent-color: rgb(148 163 184);
+      opacity: 0.55;
+    }
   </style>
 </head>
 <body>
-  <div id="filters">
-    <span class="filter"><span class="filter-label">Testgroup</span>
-      <div class="inline-block align-middle w-80">
-        <select multiple class="adv-select hidden" data-field="tg_testgroup"></select>
-      </div>
-    </span>
-    <span class="filter"><span class="filter-label">Tentacle</span>
-      <div class="inline-block align-middle w-80">
-        <select multiple class="adv-select hidden" data-field="tg_tentacle_variant"></select>
-      </div>
-    </span>
-    <span class="filter"><span class="filter-label">MCU</span>
-      <div class="inline-block align-middle w-80">
-        <select multiple class="adv-select hidden" data-field="tg_tentacle_mcu"></select>
-      </div>
-    </span>
-    <span class="filter"><span class="filter-label">Outcome</span>
-      <div class="inline-block align-middle w-80">
-        <select multiple class="adv-select hidden" data-field="outcome"></select>
-      </div>
-    </span>
-    <button id="filter-clear">Clear filters</button>
-  </div>
+  <details id="filter" open>
+    <summary>Filter</summary>
+    <table>
+      <tbody id="filter_tbody"></tbody>
+    </table>
+  </details>
   <div id="controls">
+    <button id="filter-reset">Reset filter</button>
     <span id="count"></span>
   </div>
   <div id="table"></div>
 
   <script>
-    // Preline advanced select config (multiple selection), shared by all filter dropdowns.
-    const HS_SELECT_CONFIG = JSON.stringify({
-      placeholder: "(all)",
-      toggleTag: '<button type="button" aria-expanded="false"></button>',
-      toggleClasses: "hs-select-disabled:pointer-events-none hs-select-disabled:opacity-50 relative py-2 ps-3 pe-9 flex text-nowrap w-full cursor-pointer bg-white border border-gray-300 text-gray-800 rounded-lg text-start text-sm hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-blue-500",
-      dropdownClasses: "mt-2 z-50 w-full max-h-72 p-1 space-y-0.5 bg-white border border-gray-200 rounded-lg shadow-xl overflow-hidden overflow-y-auto",
-      optionClasses: "py-2 px-4 w-full text-sm text-gray-800 cursor-pointer hover:bg-gray-100 rounded-lg focus:outline-hidden focus:bg-gray-100",
-      optionTemplate: '<div class="flex justify-between items-center w-full"><span data-title></span><span class="hidden hs-selected:block"><svg class="shrink-0 size-3.5 text-blue-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>',
-      extraMarkup: '<div class="absolute top-1/2 end-3 -translate-y-1/2"><svg class="shrink-0 size-3.5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></div>',
-    });
+    // Filter categories: one row in the 'Filter' table each.
+    const FILTER_CATEGORIES = [
+      { title: "FUT", field: "tg_required_fut" },
+      { title: "Testgroup", field: "tg_testgroup" },
+      { title: "MCU", field: "tg_tentacle_mcu" },
+      { title: "Tentacle", field: "tg_tentacle_variant" },
+      { title: "Outcome", field: "outcome" },
+    ];
+
+    // field -> Map(value -> {input, label})
+    const checkboxes = new Map();
+    let allData = [];
 
     const table = new Tabulator("#table", {
       ajaxURL: "/data.json",
@@ -73,58 +74,85 @@
       height: "100%",
       layout: "fitDataStretch",
       columns: [
-        {
-          title: "FUT", field: "tg_required_fut",
-          headerFilter: "list",
-          headerFilterParams: { valuesLookup: true, sort: "asc", multiselect: true, clearable: true },
-          headerFilterFunc: "in",
-        },
-        {
-          title: "Testgroup", field: "tg_testgroup",
-          headerFilter: "list",
-          headerFilterParams: { valuesLookup: true, sort: "asc", multiselect: true, clearable: true },
-          headerFilterFunc: "in",
-        },
-        { title: "Test", field: "name", headerFilter: "input" },
-        { title: "MCU", field: "tg_tentacle_mcu", headerFilter: "input" },
-        { title: "Tentacle", field: "tg_tentacle_variant", headerFilter: "input" },
-        { title: "Run", field: "tg_run", headerFilter: "input" },
+        { title: "FUT", field: "tg_required_fut" },
+        { title: "Testgroup", field: "tg_testgroup" },
+        { title: "Test", field: "name" },
+        { title: "MCU", field: "tg_tentacle_mcu" },
+        { title: "Tentacle", field: "tg_tentacle_variant" },
+        { title: "Run", field: "tg_run" },
         { title: "Outcome", field: "outcome_icon.icon", tooltip: (e, cell) => cell.getRow().getData().outcome_icon.term },
       ],
     });
 
-    function applyFilters() {
-      const filters = [];
-      // Advanced selects: no selection means 'all'.
-      document.querySelectorAll("select.adv-select").forEach((select) => {
-        const values = [...select.selectedOptions].map((o) => o.value);
-        if (values.length > 0) {
-          filters.push({ field: select.dataset.field, type: "in", value: values });
+    function checkedValues(field) {
+      const values = new Set();
+      for (const [value, cb] of checkboxes.get(field)) {
+        if (cb.input.checked) values.add(value);
+      }
+      return values;
+    }
+
+    function rowMatches(row, selection, skipField) {
+      for (const { field } of FILTER_CATEGORIES) {
+        if (field === skipField) continue;
+        if (!selection.get(field).has(row[field])) return false;
+      }
+      return true;
+    }
+
+    // Grey out options which would not show any row, given the selection in the other categories.
+    function updateGreyStates(selection) {
+      for (const { field } of FILTER_CATEGORIES) {
+        const reachable = new Set();
+        for (const row of allData) {
+          if (rowMatches(row, selection, field)) reachable.add(row[field]);
         }
-      });
-      table.setFilter(filters);
+        for (const [value, cb] of checkboxes.get(field)) {
+          cb.label.classList.toggle("filter-option-empty", !reachable.has(value));
+        }
+      }
     }
 
-    function fillAdvancedSelects(data) {
-      const selects = [...document.querySelectorAll("select.adv-select")];
-      selects.forEach((select) => {
-        HSSelect.getInstance(select)?.destroy();
-        const values = [...new Set(data.map((row) => row[select.dataset.field]))].sort();
-        select.replaceChildren(...values.map((v) => new Option(v, v)));
-        select.setAttribute("data-hs-select", HS_SELECT_CONFIG);
-      });
-      HSSelect.autoInit();
-      selects.forEach((select) => HSSelect.getInstance(select).on("change", applyFilters));
+    function applyFilters() {
+      const selection = new Map(FILTER_CATEGORIES.map(({ field }) => [field, checkedValues(field)]));
+      table.setFilter((row) => rowMatches(row, selection, null));
+      updateGreyStates(selection);
     }
 
-    document.getElementById("filter-clear").addEventListener("click", () => {
-      document.querySelectorAll("select.adv-select").forEach((select) => {
-        HSSelect.getInstance(select)?.setValue([]);
-      });
+    function buildFilterTable(data) {
+      const tbody = document.getElementById("filter_tbody");
+      tbody.replaceChildren();
+      checkboxes.clear();
+      for (const { title, field } of FILTER_CATEGORIES) {
+        const tr = tbody.insertRow();
+        tr.insertCell().textContent = title;
+        const tdCheckboxes = tr.insertCell();
+        const perValue = new Map();
+        checkboxes.set(field, perValue);
+        const values = [...new Set(data.map((row) => row[field]))].sort();
+        for (const value of values) {
+          const label = document.createElement("label");
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.value = value;
+          input.checked = true;
+          input.addEventListener("change", applyFilters);
+          label.append(input, document.createTextNode(value));
+          tdCheckboxes.appendChild(label);
+          perValue.set(value, { input, label });
+        }
+      }
+    }
+
+    document.getElementById("filter-reset").addEventListener("click", () => {
+      for (const perValue of checkboxes.values()) {
+        for (const cb of perValue.values()) cb.input.checked = true;
+      }
       applyFilters();
     });
     table.on("dataLoaded", (data) => {
-      fillAdvancedSelects(data);
+      allData = data;
+      buildFilterTable(data);
       applyFilters();
     });
     table.on("dataFiltered", (filters, rows) => {
