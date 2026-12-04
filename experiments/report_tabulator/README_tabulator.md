@@ -39,3 +39,23 @@ selection in the value's own row. So a tuple is the share this value contributes
 * The tuples of the ticked boxes in one row add up to the total shown next to "Reset filter".
 * Unticking a box removes exactly its tuple from the total; ticking an unticked box adds exactly its tuple.
 * A box contributing nothing is greyed out and shows `(0/0/0)`.
+
+## Filter: url parameters
+
+The filters may be preset by url parameters, for example:
+
+```
+?outcome=failed,flaky&mcu=esp32
+```
+
+| Parameter   | Filter    |
+| ----------- | --------- |
+| `fut`       | FUT       |
+| `testgroup` | Testgroup |
+| `mcu`       | MCU       |
+| `tentacle`  | Tentacle  |
+| `outcome`   | Outcome   |
+
+* For a given parameter, only the listed values are checked, all others unchecked.
+* Filters without parameter are all checked.
+* Values are comma separated and must match exactly (case sensitive).

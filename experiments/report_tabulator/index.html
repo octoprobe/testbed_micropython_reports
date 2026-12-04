@@ -20,13 +20,10 @@
     }
     details#filter table { min-width: 100%; border-collapse: collapse; }
     details#filter td.filter-all-none { white-space: nowrap; padding: 0.25rem 0.5rem; }
-    details#filter td.filter-all-none button {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 1.5rem; height: 1.5rem; padding: 0; margin-right: 0.2rem;
-      border: none; border-radius: 0.25rem;
-      background: #fff; color: rgb(51 65 85); cursor: pointer;
+    details#filter td.filter-all-none a {
+      margin-right: 0.5rem; color: rgb(51 65 85); text-decoration: underline; cursor: pointer;
     }
-    details#filter td.filter-all-none button:hover { background: rgb(241 245 249); }
+    details#filter td.filter-all-none a:hover { color: rgb(15 23 42); }
     details#filter td {
       padding: 0.25rem 1rem;
       border: 1px solid rgb(226 232 240);
@@ -65,12 +62,13 @@
 
   <script>
     // Filter categories: one row in the 'Filter' table each.
+    // 'param': the url parameter to preset the filter, e.g. '?outcome=failed,flaky&mcu=esp32'.
     const FILTER_CATEGORIES = [
-      { title: "FUT", field: "tg_required_fut" },
-      { title: "Testgroup", field: "tg_testgroup" },
-      { title: "MCU", field: "tg_tentacle_mcu" },
-      { title: "Tentacle", field: "tg_tentacle_variant" },
-      { title: "Outcome", field: "outcome" },
+      { title: "FUT", field: "tg_required_fut", param: "fut" },
+      { title: "Testgroup", field: "tg_testgroup", param: "testgroup" },
+      { title: "MCU", field: "tg_tentacle_mcu", param: "mcu" },
+      { title: "Tentacle", field: "tg_tentacle_variant", param: "tentacle" },
+      { title: "Outcome", field: "outcome", param: "outcome" },
     ];
 
     // field -> Map(value -> {input, label, tuple})
@@ -190,13 +188,15 @@
         tr.insertCell().textContent = title;
         const tdAllNone = tr.insertCell();
         tdAllNone.className = "filter-all-none";
-        for (const [name, icon, checked] of [["all", "▣", true], ["none", "▢", false]]) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.title = name;
-          button.textContent = icon;
-          button.addEventListener("click", () => setAll(field, checked));
-          tdAllNone.appendChild(button);
+        for (const [name, checked] of [["all", true], ["none", false]]) {
+          const link = document.createElement("a");
+          link.href = "#";
+          link.textContent = name;
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            setAll(field, checked);
+          });
+          tdAllNone.appendChild(link);
         }
         const tdCheckboxes = tr.insertCell();
         const perValue = new Map();
@@ -219,6 +219,18 @@
       }
     }
 
+    // Preset the filters from the url, e.g. '?outcome=failed,flaky&mcu=esp32':
+    // For a given parameter only the listed values are checked.
+    // Categories without parameter stay all checked.
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      for (const { field, param } of FILTER_CATEGORIES) {
+        if (!params.has(param)) continue;
+        const selected = new Set(params.getAll(param).flatMap((v) => v.split(",")).map((v) => v.trim()));
+        for (const [value, cb] of checkboxes.get(field)) cb.input.checked = selected.has(value);
+      }
+    }
+
     document.getElementById("filter-reset").addEventListener("click", () => {
       for (const perValue of checkboxes.values()) {
         for (const cb of perValue.values()) cb.input.checked = true;
@@ -232,6 +244,7 @@
         allData = response.tests;
         outcomeIcons = Object.fromEntries(allData.map((row) => [row.outcome, row.outcome_icon.icon]));
         buildFilterTable(allData);
+        applyUrlParams();
         createTable(allData);
       });
   </script>
