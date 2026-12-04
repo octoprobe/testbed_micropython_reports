@@ -98,7 +98,13 @@
           { title: "Testgroup", field: "tg_testgroup" },
           { title: "Test", field: "name" },
           { title: "MCU", field: "tg_tentacle_mcu" },
-          { title: "Tentacle", field: "tg_tentacle_variant" },
+          {
+            title: "Tentacle", headerHozAlign: "center",
+            columns: [
+              { title: "serial", field: "tg_tentacle_serial" },
+              { title: "tag-variant", field: "tg_tentacle_tag_variant" },
+            ],
+          },
           {
             title: "testrun", headerHozAlign: "center",
             columns: [

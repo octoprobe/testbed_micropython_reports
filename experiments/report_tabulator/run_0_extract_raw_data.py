@@ -151,6 +151,10 @@ def dump_testgroup(renderer: ReportRenderer, testgroup: ResultTestGroup) -> dict
     # 'RUN-TESTS_STANDARD@3c2a-ARDUINO_NANO_33,b' -> 'b'
     d["run"] = testgroup.directory_relative.rpartition(",")[2]
     d["run_icon"] = to_json(icon_run(testgroup))
+    # 'tentacle_variant': '5334-RPI_PICO2-RISCV' -> '5334', 'RPI_PICO2-RISCV'
+    serial, _, tag_variant = d["tentacle_variant"].partition("-")
+    d.setdefault("tentacle_serial", serial)
+    d.setdefault("tentacle_tag_variant", tag_variant)
     d["log_output_url"] = renderer._fix_links(testgroup.log_output)
     d["testgroup_html"] = to_json(testgroup.testgroup_html(result_context))
     return d
