@@ -74,9 +74,6 @@
 
     // field -> Map(value -> {input, label})
     const checkboxes = new Map();
-    // Icons for the 'all' / 'none' buttons.
-    const ICON_ALL = "✔";
-    const ICON_NONE = "✖";
     let allData = [];
 
     const table = new Tabulator("#table", {
@@ -144,10 +141,10 @@
         tr.insertCell().textContent = title;
         const tdAllNone = tr.insertCell();
         tdAllNone.className = "filter-all-none";
-        for (const [icon, tooltip, checked] of [[ICON_ALL, "all", true], [ICON_NONE, "none", false]]) {
+        for (const [name, icon, checked] of [["all", "▣", true], ["none", "▢", false]]) {
           const button = document.createElement("button");
           button.type = "button";
-          button.title = tooltip;
+          button.title = name;
           button.textContent = icon;
           button.addEventListener("click", () => setAll(field, checked));
           tdAllNone.appendChild(button);
