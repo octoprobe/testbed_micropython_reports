@@ -53,8 +53,8 @@
   <h1>Octoprobe detail report</h1>
   <details id="details" closed>
     <summary>Details</summary>
-    <!-- Filled with 'octoprobe_detail_header.html' from the folder of this page: see loadHeader(). -->
-    <div id="octoprobe_detail_header"></div>
+    <!-- Filled with 'octoprobe_detail_report_include.html' from the folder of this page: see loadInclude(). -->
+    <div id="octoprobe_detail_report_include"></div>
   </details>
   <details id="filter" filter>
     <summary>Filter</summary>
@@ -330,16 +330,16 @@
     // Relative url: octoprobe_detail_report.json from the folder of this page.
     // The header of the summary report, written by ReportRenderer.render() into the folder of this page.
     // Missing for reports created before the header was introduced: the page works without it.
-    function loadHeader() {
-      fetch("octoprobe_detail_header.html")
+    function loadInclude() {
+      fetch("octoprobe_detail_report_include.html")
         .then((response) => {
           if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
           return response.text();
         })
-        .then((html) => { document.getElementById("octoprobe_detail_header").innerHTML = html; })
-        .catch((error) => console.warn("No 'octoprobe_detail_header.html':", error));
+        .then((html) => { document.getElementById("octoprobe_detail_report_include").innerHTML = html; })
+        .catch((error) => console.warn("No 'octoprobe_detail_report_include.html':", error));
     }
-    loadHeader();
+    loadInclude();
 
     // The server builds the json on request: this may take a while. Show progress and errors.
     const elementCount = document.getElementById("count");
