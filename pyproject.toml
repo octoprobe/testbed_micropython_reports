@@ -37,6 +37,7 @@ dependencies = [
     "jinja2~=3.1.6",
     "python-multipart~=0.0.32",
     "ansi2html~=1.9.2",
+    "dominate~=3.1.0",
 ]
 
 [project.urls]

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octoprobe test report - demoreport_a</title>
+<style>
+  table {
+    border-collapse: collapse;
+    margin: 1em 0;
+  }
+  th, td {
+    border: 1px solid #999;
+    padding: 0.3em 0.6em;
+    text-align: center;
+  }
+  th {
+    background-color: #eef3f8;
+  }
+  td.left {
+    text-align: left;
+  }
+  /* Unicode symbol rendered bigger */
+  .icon-big {
+    font-size: 2em;
+    line-height: 1;
+  }
+  /* Unicode symbol blinking (web pages only, ignored by most email clients) */
+  .icon-blink {
+    animation: blink 1s step-start infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0.15; }
+  }
+  /* Rotate cell text by 90 degrees */
+  .rot90 {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+</style>
+</head>
+<body>
+
+<!-- Hidden machine readable metadata, as used by octoprobe_pr_compact.md -->
+<!-- octoprobe-pr-report: {"sha": "a2bbe57bc517542e5be23139ba250889a123c59a", "status": "ok", "datetime": "2026-11-16_12-47-44+0100"} -->
+
+<h1>Octoprobe test report <span class="icon-big" title="flaky">🌦️</span></h1>
+
+
+<table>
+  <tr>
+    <th rowspan="2">Test</th>
+    <th colspan="2">esp32</th>
+    <th colspan="2">rp2</th>
+    <th rowspan="2" class="rot90">stm32 PYBV11</th>
+  </tr>
+  <tr>
+    <th>C3</th>
+    <th>C6</th>
+    <th>pico</th>
+    <th>pico2</th>
+  </tr>
+  <tr>
+    <td class="left">RUN-TESTS_STANDARD</td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="flaky: 2 of 5 attempts failed">🌦️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="failed">🌧️</a></td>
+  </tr>
+  <tr>
+    <td class="left">RUN-TESTS_EXTMOD_HARDWARE</td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <!-- colspan in a data row: same result for both rp2 boards -->
+    <td colspan="2"><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed on both rp2 boards">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="error: flashing failed">🔴</a></td>
+  </tr>
+  <tr>
+    <td class="left">RUN-PERFBENCH</td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <!-- Cell with long text and defined line breaks -->
+    <td>FAIL&nbsp;FAIL&nbsp;skip<br><a href="https://reports.octoprobe.org/github_selfhosted_testrun_816/">xfail_master_478.json</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+    <td><a class="icon-link" href="https://reports.octoprobe.org/github_selfhosted_testrun_816/" title="passed">☀️</a></td>
+  </tr>
+</table>
+
+</body>
+</html>
