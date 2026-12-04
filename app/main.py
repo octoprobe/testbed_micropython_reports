@@ -1,5 +1,7 @@
+import gzip
 import io
 import logging
+import os
 import pathlib
 import shutil
 import tarfile
@@ -310,16 +312,52 @@ def detail_report_html(label: str) -> FileResponse:
     )
 
 
+def _detail_report_json_gz(*, label: str) -> bytes:
+    """
+    The gzip compressed json of the detail report.
+
+    Cached in the directory of the testresults:
+      Example: /server/reports/github_selfhosted_testrun_822/octoprobe_detail_report.json.gz
+    If the cache exists, it is used.
+    Delete the cache to rebuild it, for example after the format of the json changed.
+    """
+    directory = _directory_testresults(label=label)
+    filename_cache = (
+        directory / f"{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.json.gz"
+    )
+    if filename_cache.is_file():
+        return filename_cache.read_bytes()
+
+    report = DetailReport.factory(directory_testresults=directory, label=label)
+    # mtime=0: the same json results in the same bytes
+    content = gzip.compress(report.json(indent=None).encode("utf-8"), mtime=0)
+    try:
+        # Write and rename: a concurrent request never reads a partial file
+        filename_tmp = filename_cache.with_name(
+            f".{filename_cache.name}.{os.getpid()}.tmp"
+        )
+        filename_tmp.write_bytes(content)
+        filename_tmp.replace(filename_cache)
+    except OSError as e:
+        logger.warning(f"Failed to cache '{filename_cache}': {e!r}")
+    return content
+
+
 @app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.json")
-def detail_report_json(label: str) -> Response:
+def detail_report_json(request: Request, label: str) -> Response:
     """
     Example: http://localhost:8000/github_selfhosted_testrun_822/octoprobe_detail_report.json
+
+    Served gzip compressed as cached if the browser accepts it: this is the normal case.
     """
-    report = DetailReport.factory(
-        directory_testresults=_directory_testresults(label=label),
-        label=label,
-    )
-    return Response(content=report.json(indent=None), media_type="application/json")
+    content = _detail_report_json_gz(label=label)
+    if "gzip" in request.headers.get("accept-encoding", ""):
+        return Response(
+            content=content,
+            media_type="application/json",
+            headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"},
+        )
+    return Response(content=gzip.decompress(content), media_type="application/json")
 
 
 @app.get("/{path:path}", response_class=HTMLResponse)
