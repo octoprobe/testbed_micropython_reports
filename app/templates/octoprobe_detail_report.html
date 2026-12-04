@@ -56,6 +56,7 @@
   </details>
   <div id="controls">
     <button id="filter-reset">Reset filter</button>
+    <button id="copy-link" title="Copy a link to this page with the current filter">Copy Link</button>
     <span id="count" title="all/failed/error"></span>
   </div>
   <div id="table"></div>
@@ -230,6 +231,57 @@
         for (const [value, cb] of checkboxes.get(field)) cb.input.checked = selected.has(value);
       }
     }
+
+    // The url of this page with the current filter as url parameters: see 'applyUrlParams()'.
+    // Categories with all values checked get no parameter.
+    // Other url parameters are kept.
+    function urlWithParams() {
+      const params = new URLSearchParams(window.location.search);
+      for (const { param } of FILTER_CATEGORIES) params.delete(param);
+      const parts = [];
+      if (params.size > 0) parts.push(params.toString());
+      for (const { field, param } of FILTER_CATEGORIES) {
+        const perValue = checkboxes.get(field);
+        if (perValue === undefined) continue;
+        const checked = [...checkedValues(field)];
+        if (checked.length === perValue.size) continue;
+        // Commas unescaped for readability: '?outcome=failed,flaky'
+        parts.push(`${param}=${checked.map(encodeURIComponent).join(",")}`);
+      }
+      const url = window.location.origin + window.location.pathname;
+      return parts.length > 0 ? `${url}?${parts.join("&")}` : url;
+    }
+
+    async function copyToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      // Fallback for http on other hosts than localhost: 'navigator.clipboard' is not available.
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand("copy");
+      textarea.remove();
+      if (!ok) throw new Error("copy failed");
+    }
+
+    let timerCopyLink = null;
+    document.getElementById("copy-link").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      // A previous click: do not reset the label too early
+      clearTimeout(timerCopyLink);
+      const url = urlWithParams();
+      try {
+        await copyToClipboard(url);
+        button.textContent = "Copied!";
+      } catch (error) {
+        console.error(error);
+        window.prompt("Copy this link:", url);
+      }
+      timerCopyLink = setTimeout(() => { button.textContent = "Copy Link"; }, 1500);
+    });
 
     document.getElementById("filter-reset").addEventListener("click", () => {
       for (const perValue of checkboxes.values()) {
