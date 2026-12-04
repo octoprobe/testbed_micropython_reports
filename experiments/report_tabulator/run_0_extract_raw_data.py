@@ -10,10 +10,16 @@ Structure of the json file:
   "context":    ResultContext (context.json) - all fields and properties
   "summary":    [DataSummaryLine, ...] - the 'Summary' table of the report
   "testgroups": [ResultTestGroup, ...] - all fields and properties, without the outcomes
-  "outcomes":   [row, ...] - one flat row per test outcome. This is the tabulator data.
+  "outcomes":   [row, ...] - one flat row per test outcome and testrun ('a', 'b', 'c', ...)
+  "tests":      [row, ...] - one flat row per test and tentacle, the testruns merged.
+                             This is the tabulator data.
 }
 
-tabulator: use 'ajaxResponse' to pick 'outcomes'.
+A row in 'tests':
+  * Contains the 'outcomes' fields which are equal for all testruns of a test.
+  * 'outcome': the common outcome of all testruns, 'flaky' if they differ.
+  * 'runs_html': per testrun a link to its log, for example
+       <a href="...,a/logger_20_info.log">a🌧️</a> <a href="...,b/logger_20_info.log">b☀️</a>
 """
 
 from __future__ import annotations
@@ -150,6 +156,57 @@ def dump_testgroup(renderer: ReportRenderer, testgroup: ResultTestGroup) -> dict
     return d
 
 
+def tests_from_outcomes(outcomes: list[dict]) -> list[dict]:
+    """
+    Merge the outcomes of the testruns ('a', 'b', 'c', ...) of a test into one row.
+    """
+    # 'tg_testid' does not contain the testrun:
+    # 'RUN-TESTS_STANDARD@3c2a-ARDUINO_NANO_33'
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for outcome in outcomes:
+        key = (outcome["tg_testid"], outcome["name"])
+        groups.setdefault(key, []).append(outcome)
+
+    # Fields which differ between the testruns of at least one test,
+    # for example 'tg_run', 'tg_log_output_url', 'outcome', 'id'.
+    # They are dropped in all rows, so that all rows have the same fields.
+    fields_per_run = {
+        k
+        for runs in groups.values()
+        for k in runs[0]
+        if any(run.get(k) != runs[0][k] for run in runs[1:])
+    }
+    fields_per_run.update(("tg_run", "id"))
+
+    tests: list[dict] = []
+    for runs in groups.values():
+        runs = sorted(runs, key=lambda run: run["tg_run"])
+        row = {k: v for k, v in runs[0].items() if k not in fields_per_run}
+        outcomes_of_runs = {run["outcome"] for run in runs}
+        if len(outcomes_of_runs) == 1:
+            row["outcome"] = runs[0]["outcome"]
+            row["outcome_icon"] = runs[0]["outcome_icon"]
+        else:
+            row["outcome"] = Icon.FLAKY.term()
+            row["outcome_icon"] = to_json(Icon.FLAKY)
+        row["runs"] = " ".join(run["tg_run"] for run in runs)
+        row["runs_html"] = " ".join(
+            tags.a(
+                f"{run['tg_run']}{run['outcome_icon']['icon']}",
+                href=run["tg_log_output_url"],
+                title=f"{run['tg_run']}: {run['outcome']}",
+                target="_blank",
+                rel="noopener",
+            ).render(pretty=False)
+            for run in runs
+        )
+        tests.append(row)
+
+    for i, row in enumerate(tests):
+        row["id"] = i
+    return tests
+
+
 def main() -> None:
     renderer = ReportRenderer(
         directory_results=DIRECTORY_TESTDATA,
@@ -249,6 +306,8 @@ def main() -> None:
     for i, row in enumerate(rows):
         row["id"] = i
 
+    tests = tests_from_outcomes(rows)
+
     summary = [
         {
             **dump(line, exclude=("testgroup",)),
@@ -269,11 +328,12 @@ def main() -> None:
         "summary": summary,
         "testgroups": testgroups,
         "outcomes": rows,
+        "tests": tests,
     }
 
     FILENAME_JSON.write_text(json.dumps(datafile, indent=1, ensure_ascii=False))
     print(
-        f"Wrote {len(testgroups)} testgroups, {len(rows)} outcomes to {FILENAME_JSON}"
+        f"Wrote {len(testgroups)} testgroups, {len(rows)} outcomes, {len(tests)} tests to {FILENAME_JSON}"
     )
 
 
