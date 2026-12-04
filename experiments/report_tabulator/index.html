@@ -58,7 +58,7 @@
   </details>
   <div id="controls">
     <button id="filter-reset">Reset filter</button>
-    <span id="count"></span>
+    <span id="count" title="all/failed/error"></span>
   </div>
   <div id="table"></div>
 
@@ -75,6 +75,8 @@
     // field -> Map(value -> {input, label})
     const checkboxes = new Map();
     let allData = [];
+    // outcome -> icon, taken from the data, e.g. {failed: "🌧️", error: "🔴"}.
+    let outcomeIcons = {};
 
     const table = new Tabulator("#table", {
       ajaxURL: "/data.json",
@@ -91,6 +93,16 @@
         { title: "Outcome", field: "outcome_icon.icon", tooltip: (e, cell) => cell.getRow().getData().outcome_icon.term },
       ],
     });
+
+    // '(all/failed/error)': see README_tabulator.md.
+    function formatTuple(rows) {
+      let failed = 0, error = 0;
+      for (const row of rows) {
+        if (row.outcome === "failed") failed++;
+        else if (row.outcome === "error") error++;
+      }
+      return `(${rows.length}/${failed} ${outcomeIcons.failed ?? ""}/${error} ${outcomeIcons.error ?? ""})`;
+    }
 
     function checkedValues(field) {
       const values = new Set();
@@ -175,11 +187,12 @@
     });
     table.on("dataLoaded", (data) => {
       allData = data;
+      outcomeIcons = Object.fromEntries(data.map((row) => [row.outcome, row.outcome_icon.icon]));
       buildFilterTable(data);
       applyFilters();
     });
     table.on("dataFiltered", (filters, rows) => {
-      document.getElementById("count").textContent = `${rows.length} rows`;
+      document.getElementById("count").textContent = formatTuple(rows.map((row) => row.getData()));
     });
   </script>
 </body>
