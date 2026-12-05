@@ -85,11 +85,12 @@
     // 'tooltip': optional, the title of the category.
     // 'text': optional, value -> displayed text. The value is then displayed as title.
     // 'order': optional, the order of the values. Values not listed follow, sorted alphabetically.
+    // 'sortByText': optional, sort alphabetically by the displayed 'text' instead of the value.
     const FILTER_CATEGORIES = [
       { title: "FUT", tooltip: "Feature Under Test", field: "tg_required_fut", param: "fut", text: (value) => futText(value) },
       { title: "Testgroup", field: "tg_testgroup", param: "testgroup" },
       { title: "MCU", field: "tg_tentacle_mcu", param: "mcu" },
-      { title: "Tentacle", field: "tg_tentacle_variant", param: "tentacle" },
+      { title: "Tentacle", field: "tg_tentacle_variant", param: "tentacle", text: (value) => tentacleText(value), sortByText: true },
       { title: "Outcome", field: "outcome", param: "outcome", text: (value) => outcomeIcons[value] ? `${value} ${outcomeIcons[value]}` : value, order: ["passed", "flaky", "failed", "skipped", "error"] },
     ];
 
@@ -113,6 +114,11 @@
     function futComment(fut) {
       const comment = futComments[fut];
       return comment ? `${comment} (${fut})` : fut;
+    }
+
+    // '0c30-ESP32_C3_DEVKIT' -> 'ESP32_C3_DEVKIT'
+    function tentacleText(tentacleVariant) {
+      return tentacleVariant.substring(tentacleVariant.indexOf("-") + 1);
     }
 
     let table = null;
@@ -190,8 +196,8 @@
           {
             title: "Tentacle", headerHozAlign: "center",
             columns: [
-              { title: "serial", field: "tg_tentacle_serial", hozAlign: "center", headerHozAlign: "center" },
               { title: "tag-variant", field: "tg_tentacle_tag_variant" },
+              { title: "serial", field: "tg_tentacle_serial", hozAlign: "center", headerHozAlign: "center" },
             ],
           },
           {
@@ -293,21 +299,22 @@
     }
 
     // Sort by the position in 'order', values not in 'order' follow alphabetically.
-    function sortValues(values, order = []) {
+    // 'sortKey': value -> the key to sort alphabetically. Ties are sorted by value.
+    function sortValues(values, order = [], sortKey = (value) => value) {
       const position = (value) => {
         const index = order.indexOf(value);
         return index === -1 ? order.length : index;
       };
       // Same alphabetical order as the default 'sort()'.
       const compare = (a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
-      return values.sort((a, b) => position(a) - position(b) || compare(a, b));
+      return values.sort((a, b) => position(a) - position(b) || compare(sortKey(a), sortKey(b)) || compare(a, b));
     }
 
     function buildFilterTable(data) {
       const tbody = document.getElementById("filter_tbody");
       tbody.replaceChildren();
       checkboxes.clear();
-      for (const { title, tooltip, field, text, order } of FILTER_CATEGORIES) {
+      for (const { title, tooltip, field, text, order, sortByText } of FILTER_CATEGORIES) {
         const tr = tbody.insertRow();
         const tdTitle = tr.insertCell();
         tdTitle.textContent = title;
@@ -327,7 +334,7 @@
         const tdCheckboxes = tr.insertCell();
         const perValue = new Map();
         checkboxes.set(field, perValue);
-        const values = sortValues([...new Set(data.map((row) => row[field]))], order);
+        const values = sortValues([...new Set(data.map((row) => row[field]))], order, sortByText ? text : undefined);
         for (const value of values) {
           const label = document.createElement("label");
           const input = document.createElement("input");
