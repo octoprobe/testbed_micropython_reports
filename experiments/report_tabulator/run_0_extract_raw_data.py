@@ -38,7 +38,7 @@ from testbed_micropython.report_test.util_baseclasses import (
     ResultTestGroup,
     ResultTestOutcome,
 )
-from testbed_micropython.report_test.util_html import Icon
+from testbed_micropython.report_test.util_html import EnumOutcomeIcon
 from testbed_micropython.report_test.util_testreport_by_test import (
     OutcomesForOneTest,
     TestOutcome,
@@ -117,21 +117,23 @@ def to_json(value: typing.Any, depth: int = 0) -> typing.Any:
     return str(value)
 
 
-def icon_outcome(outcome: str) -> Icon:
+def icon_outcome(outcome: str) -> EnumOutcomeIcon:
     """
     The icon of one single test outcome.
     'error' is used for testgroups which could not be run.
     """
     if outcome == "error":
-        return Icon.RUN_ERROR
-    return Icon.factory_test_outcome(
+        return EnumOutcomeIcon.RUN_ERROR
+    return EnumOutcomeIcon.factory_test_outcome(
         passed=outcome in (Outcome.PASSED, Outcome.XFAILED),
         failed=outcome == Outcome.FAILED,
     )
 
 
-def icon_run(testgroup: ResultTestGroup) -> Icon:
-    return Icon.RUN_ERROR if testgroup.is_error else Icon.RUN_SUCCESS
+def icon_run(testgroup: ResultTestGroup) -> EnumOutcomeIcon:
+    return (
+        EnumOutcomeIcon.RUN_ERROR if testgroup.is_error else EnumOutcomeIcon.RUN_SUCCESS
+    )
 
 
 def dump_testgroup(renderer: ReportRenderer, testgroup: ResultTestGroup) -> dict:
@@ -190,8 +192,8 @@ def tests_from_outcomes(outcomes: list[dict]) -> list[dict]:
             row["outcome"] = runs[0]["outcome"]
             row["outcome_icon"] = runs[0]["outcome_icon"]
         else:
-            row["outcome"] = Icon.FLAKY.term()
-            row["outcome_icon"] = to_json(Icon.FLAKY)
+            row["outcome"] = EnumOutcomeIcon.FLAKY.term
+            row["outcome_icon"] = to_json(EnumOutcomeIcon.FLAKY)
         row["runs"] = " ".join(run["tg_run"] for run in runs)
         row["runs_html"] = " ".join(
             tags.a(
@@ -295,7 +297,9 @@ def main() -> None:
             # No outcomes: Provide one row with the error or skip message
             if testgroup.is_error:
                 outcomes = [
-                    ResultTestOutcome(name="", outcome="error", text=testgroup.msg_error)
+                    ResultTestOutcome(
+                        name="", outcome="error", text=testgroup.msg_error
+                    )
                 ]
             elif testgroup.is_skip:
                 outcomes = [
