@@ -8,7 +8,6 @@
   <style>
     html, body { height: 100%; margin: 0; font-family: sans-serif; }
     body { display: flex; flex-direction: column; }
-    #controls { padding: 6px 10px; }
     h1 { margin-left: 10px; margin-right: 10px; font-size: large; }
     #table { flex: 1; min-height: 0; }
     /* Columns 'outcome' and 'runs': icons as links, without underline. */
@@ -42,7 +41,11 @@
       white-space: nowrap;
     }
     details#filter td:last-child label input { height: 1rem; width: 1rem; }
-    details#filter span.filter-tuple { color: rgb(100 116 139); font-size: 0.85em; }
+    details#filter span.filter-tuple { font-size: 0.85em; }
+    /* The icons in '(all/failed/error)': gray and small, not to dominate the numbers. */
+    span.tuple-icon { filter: grayscale(0.2); opacity: 0.9; font-size: 0.5em; }
+    /* The number of failed tests in '(all/failed/error)'. */
+    span.tuple-failed { color: red; font-weight: bold; }
     /* Options which match no row given the other categories' selection. */
     details#filter td:last-child label.filter-option-empty { color: rgb(148 163 184); }
     details#filter td:last-child label.filter-option-empty input {
@@ -62,13 +65,18 @@
     <summary>Filter</summary>
     <table>
       <tbody id="filter_tbody"></tbody>
+      <!-- Not in 'filter_tbody': buildFilterTable() rebuilds the rows there. -->
+      <tfoot>
+        <tr>
+          <td colspan="2">
+            <button id="filter-reset">Reset filter</button>
+            <button id="copy-link" title="Copy a link to this page with the current filter">Copy Link</button>
+          </td>
+          <td><span id="count"></span></td>
+        </tr>
+      </tfoot>
     </table>
   </details>
-  <div id="controls">
-    <button id="filter-reset">Reset filter</button>
-    <button id="copy-link" title="Copy a link to this page with the current filter">Copy Link</button>
-    <span id="count" title="all/failed/error"></span>
-  </div>
   <div id="table"></div>
 
   <script>
@@ -76,12 +84,13 @@
     // 'param': the url parameter to preset the filter, e.g. '?outcome=failed,flaky&mcu=esp32'.
     // 'tooltip': optional, the title of the category.
     // 'text': optional, value -> displayed text. The value is then displayed as title.
+    // 'order': optional, the order of the values. Values not listed follow, sorted alphabetically.
     const FILTER_CATEGORIES = [
       { title: "FUT", tooltip: "Feature Under Test", field: "tg_required_fut", param: "fut", text: (value) => futText(value) },
       { title: "Testgroup", field: "tg_testgroup", param: "testgroup" },
       { title: "MCU", field: "tg_tentacle_mcu", param: "mcu" },
       { title: "Tentacle", field: "tg_tentacle_variant", param: "tentacle" },
-      { title: "Outcome", field: "outcome", param: "outcome" },
+      { title: "Outcome", field: "outcome", param: "outcome", text: (value) => outcomeIcons[value] ? `${value} ${outcomeIcons[value]}` : value, order: ["passed", "flaky", "failed", "skipped", "error"] },
     ];
 
     // field -> Map(value -> {input, label, tuple})
@@ -209,18 +218,33 @@
       });
       table.on("tableBuilt", applyFilters);
       table.on("dataFiltered", (filters, rows) => {
-        document.getElementById("count").textContent = formatTuple(rows.map((row) => row.getData()));
+        document.getElementById("count").innerHTML = formatTuple(rows.map((row) => row.getData()));
       });
     }
 
-    // '(all/failed/error)': see README_tabulator.md.
+    // The tooltips of the parts of '(all/failed/error)'.
+    const TUPLE_TITLE_ALL = "all: number of results with this value, whatever the outcome";
+    const TUPLE_TITLE_FAILED = "failed: how many of those have outcome failed";
+    const TUPLE_TITLE_ERROR = "error: how many of those have outcome error";
+
+    // The icon of an outcome in '(all/failed/error)', gray and small: see 'span.tuple-icon'.
+    function tupleIcon(outcome) {
+      const icon = outcomeIcons[outcome];
+      return icon ? `<span class="tuple-icon">${escapeHtml(icon)}</span>` : "";
+    }
+
+    // '(all/failed/error)' as html: see README_tabulator.md.
     function formatTuple(rows) {
       let failed = 0, error = 0;
       for (const row of rows) {
         if (row.outcome === "failed") failed++;
         else if (row.outcome === "error") error++;
       }
-      return `(${rows.length}/${failed}${outcomeIcons.failed ?? ""}/${error}${outcomeIcons.error ?? ""})`;
+      // Every part with its own tooltip. Example: '(29362/12❌/2🔴)'
+      const all_ = `<span title="${TUPLE_TITLE_ALL}">${rows.length}</span>`;
+      const failed_ = `<span title="${TUPLE_TITLE_FAILED}"><span class="tuple-failed">${failed}</span>${tupleIcon("failed")}</span>`;
+      const error_ = `<span title="${TUPLE_TITLE_ERROR}">${error}${tupleIcon("error")}</span>`;
+      return `(${all_}/${failed_}/${error_})`;
     }
 
     function checkedValues(field) {
@@ -252,7 +276,7 @@
         for (const [value, cb] of checkboxes.get(field)) {
           const rows = rowsPerValue.get(value);
           cb.label.classList.toggle("filter-option-empty", !rows);
-          cb.tuple.textContent = formatTuple(rows ?? []);
+          cb.tuple.innerHTML = formatTuple(rows ?? []);
         }
       }
     }
@@ -268,11 +292,22 @@
       updateOptionStates(selection);
     }
 
+    // Sort by the position in 'order', values not in 'order' follow alphabetically.
+    function sortValues(values, order = []) {
+      const position = (value) => {
+        const index = order.indexOf(value);
+        return index === -1 ? order.length : index;
+      };
+      // Same alphabetical order as the default 'sort()'.
+      const compare = (a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
+      return values.sort((a, b) => position(a) - position(b) || compare(a, b));
+    }
+
     function buildFilterTable(data) {
       const tbody = document.getElementById("filter_tbody");
       tbody.replaceChildren();
       checkboxes.clear();
-      for (const { title, tooltip, field, text } of FILTER_CATEGORIES) {
+      for (const { title, tooltip, field, text, order } of FILTER_CATEGORIES) {
         const tr = tbody.insertRow();
         const tdTitle = tr.insertCell();
         tdTitle.textContent = title;
@@ -292,7 +327,7 @@
         const tdCheckboxes = tr.insertCell();
         const perValue = new Map();
         checkboxes.set(field, perValue);
-        const values = [...new Set(data.map((row) => row[field]))].sort();
+        const values = sortValues([...new Set(data.map((row) => row[field]))], order);
         for (const value of values) {
           const label = document.createElement("label");
           const input = document.createElement("input");
@@ -302,7 +337,6 @@
           input.addEventListener("change", applyFilters);
           const tuple = document.createElement("span");
           tuple.className = "filter-tuple";
-          tuple.title = "all/failed/error";
           if (text) label.title = value;
           label.append(input, document.createTextNode(text ? text(value) : value), tuple);
           tdCheckboxes.appendChild(label);
