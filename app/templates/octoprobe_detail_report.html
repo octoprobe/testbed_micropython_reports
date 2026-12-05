@@ -144,7 +144,7 @@
         layout: "fitDataStretch",
         columns: [
           {
-            title: "FUT", field: "tg_required_fut", headerTooltip: "Feature Under Test",
+            title: "FUT", field: "tg_required_fut", headerTooltip: "Feature Under Test", hozAlign: "center", headerHozAlign: "center",
             formatter: (cell) => `<span title="${escapeHtml(cell.getValue())}">${escapeHtml(futText(cell.getValue()))}</span>`,
           },
           {
@@ -163,11 +163,11 @@
               return `<a href="${escapeHtml(url_test)}" target="_blank" rel="noopener">${escapeHtml(name)}</a>`;
             },
           },
-          { title: "MCU", field: "tg_tentacle_mcu" },
+          { title: "MCU", field: "tg_tentacle_mcu", hozAlign: "center", headerHozAlign: "center" },
           {
             title: "Tentacle", headerHozAlign: "center",
             columns: [
-              { title: "serial", field: "tg_tentacle_serial" },
+              { title: "serial", field: "tg_tentacle_serial", hozAlign: "center", headerHozAlign: "center" },
               { title: "tag-variant", field: "tg_tentacle_tag_variant" },
             ],
           },
@@ -180,7 +180,7 @@
                 tooltip: (e, cell) => cell.getValue(),
               },
               // '#': the count of testruns (1..3)
-              { title: "#", field: "runs_count", hozAlign: "right", headerHozAlign: "center", sorter: "number" },
+              { title: "#", field: "runs_count", hozAlign: "center", headerHozAlign: "center", sorter: "number" },
               // 'runs_html': per testrun a link to its log, see rowsFromJson().
               { title: "runs", field: "runs_html", formatter: "html", headerHozAlign: "center" },
             ],
