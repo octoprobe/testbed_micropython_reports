@@ -32,7 +32,6 @@ import pathlib
 import typing
 
 from dominate import tags
-
 from testbed_micropython.report_test.renderer import ReportRenderer
 from testbed_micropython.report_test.util_baseclasses import (
     Outcome,

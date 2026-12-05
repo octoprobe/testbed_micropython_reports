@@ -6,6 +6,7 @@ import re
 from fastapi.responses import HTMLResponse
 from markupsafe import Markup
 from starlette.datastructures import URL
+from testbed_micropython.report_task import util_report_task_constants
 
 from . import util_context
 from .util_html import Segments
@@ -35,10 +36,14 @@ SEVERITY_MAX = max(DICT_SEVERITY_TEXT.values())
 SEVERITY_DEFAULT = "INFO"
 
 DEFAULT_LOGFILE = "logger_10_debug.log"
-TASK_REPORT_FILES_TO_PRUNE = {"task_report.md", "task_report.txt"}
 
 LOGFILE_TRIGGER = "logger_"
 LOGFILE_DEFAULT = "logger_10_debug.log"
+
+TASK_REPORT_FILES_TO_PRUNE = {
+    f"{util_report_task_constants.FILENAME_TASK_REPORT_STEM}.md",
+    f"{util_report_task_constants.FILENAME_TASK_REPORT_STEM}.txt",
+}
 
 
 def is_logfile(filename: pathlib.Path) -> bool:
