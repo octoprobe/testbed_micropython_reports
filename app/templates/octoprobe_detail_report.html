@@ -72,8 +72,10 @@
   <script>
     // Filter categories: one row in the 'Filter' table each.
     // 'param': the url parameter to preset the filter, e.g. '?outcome=failed,flaky&mcu=esp32'.
+    // 'tooltip': optional, the title of the category.
+    // 'text': optional, value -> displayed text. The value is then displayed as title.
     const FILTER_CATEGORIES = [
-      { title: "FUT", field: "tg_required_fut", param: "fut" },
+      { title: "FUT", tooltip: "Feature Under Test", field: "tg_required_fut", param: "fut", text: (value) => futText(value) },
       { title: "Testgroup", field: "tg_testgroup", param: "testgroup" },
       { title: "MCU", field: "tg_tentacle_mcu", param: "mcu" },
       { title: "Tentacle", field: "tg_tentacle_variant", param: "tentacle" },
@@ -85,6 +87,13 @@
     let allData = [];
     // outcome -> icon, taken from the data ('icons'), e.g. {failed: "❌", error: "🔴"}.
     let outcomeIcons = {};
+    // required_fut -> text, taken from the data ('futs'), e.g. {FUT_MCU_ONLY: "mcu"}.
+    let futTexts = {};
+
+    // 'FUT_MCU_ONLY' -> 'mcu'
+    function futText(fut) {
+      return futTexts[fut] ?? fut;
+    }
 
     let table = null;
 
@@ -134,7 +143,10 @@
         height: "100%",
         layout: "fitDataStretch",
         columns: [
-          { title: "FUT", field: "tg_required_fut" },
+          {
+            title: "FUT", field: "tg_required_fut", headerTooltip: "Feature Under Test",
+            formatter: (cell) => `<span title="${escapeHtml(cell.getValue())}">${escapeHtml(futText(cell.getValue()))}</span>`,
+          },
           {
             title: "Testgroup", field: "tg_testgroup",
             formatter: (cell) => {
@@ -240,9 +252,11 @@
       const tbody = document.getElementById("filter_tbody");
       tbody.replaceChildren();
       checkboxes.clear();
-      for (const { title, field } of FILTER_CATEGORIES) {
+      for (const { title, tooltip, field, text } of FILTER_CATEGORIES) {
         const tr = tbody.insertRow();
-        tr.insertCell().textContent = title;
+        const tdTitle = tr.insertCell();
+        tdTitle.textContent = title;
+        if (tooltip) tdTitle.title = tooltip;
         const tdAllNone = tr.insertCell();
         tdAllNone.className = "filter-all-none";
         for (const [name, checked] of [["all", true], ["none", false]]) {
@@ -269,7 +283,8 @@
           const tuple = document.createElement("span");
           tuple.className = "filter-tuple";
           tuple.title = "all/failed/error";
-          label.append(input, document.createTextNode(value), tuple);
+          if (text) label.title = value;
+          label.append(input, document.createTextNode(text ? text(value) : value), tuple);
           tdCheckboxes.appendChild(label);
           perValue.set(value, { input, label, tuple });
         }
@@ -375,6 +390,7 @@
         clearInterval(timerLoading);
         document.title = response.label;
         outcomeIcons = response.icons;
+        futTexts = response.futs;
         // One row per test and tentacle, the testruns merged.
         allData = rowsFromJson(response);
         buildFilterTable(allData);
