@@ -38,7 +38,6 @@ from testbed_micropython.report_test.util_baseclasses import (
     ResultTestGroup,
     ResultTestOutcome,
 )
-from testbed_micropython.report_test.util_html import EnumOutcomeIcon
 from testbed_micropython.report_test.util_testreport_by_test import (
     OutcomesForOneTest,
     TestOutcome,
@@ -117,23 +116,16 @@ def to_json(value: typing.Any, depth: int = 0) -> typing.Any:
     return str(value)
 
 
-def icon_outcome(outcome: str) -> EnumOutcomeIcon:
+def icon_outcome(outcome: str) -> Outcome:
     """
     The icon of one single test outcome.
     'error' is used for testgroups which could not be run.
     """
-    if outcome == "error":
-        return EnumOutcomeIcon.RUN_ERROR
-    return EnumOutcomeIcon.factory_test_outcome(
-        passed=outcome in (Outcome.PASSED, Outcome.XFAILED),
-        failed=outcome == Outcome.FAILED,
-    )
+    return Outcome(outcome)
 
 
-def icon_run(testgroup: ResultTestGroup) -> EnumOutcomeIcon:
-    return (
-        EnumOutcomeIcon.RUN_ERROR if testgroup.is_error else EnumOutcomeIcon.RUN_SUCCESS
-    )
+def icon_run(testgroup: ResultTestGroup) -> Outcome:
+    return Outcome.RUN_ERROR if testgroup.is_error else Outcome.RUN_SUCCESS
 
 
 def dump_testgroup(renderer: ReportRenderer, testgroup: ResultTestGroup) -> dict:
@@ -192,8 +184,8 @@ def tests_from_outcomes(outcomes: list[dict]) -> list[dict]:
             row["outcome"] = runs[0]["outcome"]
             row["outcome_icon"] = runs[0]["outcome_icon"]
         else:
-            row["outcome"] = EnumOutcomeIcon.FLAKY.term
-            row["outcome_icon"] = to_json(EnumOutcomeIcon.FLAKY)
+            row["outcome"] = Outcome.FLAKY.term
+            row["outcome_icon"] = to_json(Outcome.FLAKY)
         row["runs"] = " ".join(run["tg_run"] for run in runs)
         row["runs_html"] = " ".join(
             tags.a(
