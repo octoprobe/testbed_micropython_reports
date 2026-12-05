@@ -89,10 +89,19 @@
     let outcomeIcons = {};
     // required_fut -> text, taken from the data ('futs'), e.g. {FUT_MCU_ONLY: "mcu"}.
     let futTexts = {};
+    // required_fut -> comment, taken from the data ('fut_comments'), e.g. {FUT_MCU_ONLY: "Just testing the mcu"}.
+    // Missing in reports created before 'fut_comments' was introduced.
+    let futComments = {};
 
     // 'FUT_MCU_ONLY' -> 'mcu'
     function futText(fut) {
       return futTexts[fut] ?? fut;
+    }
+
+    // 'FUT_MCU_ONLY' -> 'Just testing the mcu (FUT_MCU_ONLY)'
+    function futComment(fut) {
+      const comment = futComments[fut];
+      return comment ? `${comment} (${fut})` : fut;
     }
 
     let table = null;
@@ -145,7 +154,7 @@
         columns: [
           {
             title: "FUT", field: "tg_required_fut", headerTooltip: "Feature Under Test", hozAlign: "center", headerHozAlign: "center",
-            formatter: (cell) => `<span title="${escapeHtml(cell.getValue())}">${escapeHtml(futText(cell.getValue()))}</span>`,
+            formatter: (cell) => `<span title="${escapeHtml(futComment(cell.getValue()))}">${escapeHtml(futText(cell.getValue()))}</span>`,
           },
           {
             title: "Testgroup", field: "tg_testgroup",
@@ -391,6 +400,7 @@
         document.title = response.label;
         outcomeIcons = response.icons;
         futTexts = response.futs;
+        futComments = response.fut_comments ?? {};
         // One row per test and tentacle, the testruns merged.
         allData = rowsFromJson(response);
         buildFilterTable(allData);
