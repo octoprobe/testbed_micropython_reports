@@ -418,9 +418,9 @@ class WorkflowReport:
     @property
     def conclusion_status_markup(self) -> Markup:
         def markup(conclusion: str) -> Markup:
-            link = f"/{self.base_directory.base_directory}/{util_constants.FILENAME_OCTOPROBE_SUMMARY_REPORT_STEM}.html"
+            link = f"/{self.base_directory.base_directory}/{util_constants.FILENAME_OCTOPROBE_PR_REPORT_STEM}.html"
             return Markup(
-                f'<a href="{link}" target="_blank" title="Summary Report">{conclusion}</a>'
+                f'<a href="{link}" target="_blank" title="PR Report">{conclusion}</a>'
             )
 
         if not self.is_github_workflow:
