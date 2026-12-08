@@ -299,16 +299,16 @@ def _directory_testresults(*, label: str) -> pathlib.Path:
     return directory
 
 
-@app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_SUMMARY_REPORT_STEM}.html")
-def summary_report_html(label: str) -> FileResponse:
-    """
-    Return the detail report for backward compatibility
-    """
-    _directory_testresults(label=label)
-    return FileResponse(
-        DIRECTORY_TEMPLATES
-        / f"{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.html"
-    )
+# @app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_SUMMARY_REPORT_STEM}.html")
+# def summary_report_html(label: str) -> FileResponse:
+#     """
+#     Return the detail report for backward compatibility
+#     """
+#     _directory_testresults(label=label)
+#     return FileResponse(
+#         DIRECTORY_TEMPLATES
+#         / f"{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.html"
+#     )
 
 
 @app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.html")
