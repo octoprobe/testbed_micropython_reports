@@ -253,6 +253,16 @@ def purge_expired_reports(request: Request):
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    """
+    Browsers request '/favicon.ico' for pages without '<link rel="icon">',
+    for example the report files served by '/{path:path}'.
+    Must be defined before '/{path:path}'.
+    """
+    return FileResponse("app/static/favicon_octoprobe.png", media_type="image/png")
+
+
 @app.get("/")
 def reports(request: Request, read_github: bool = False):
     """
