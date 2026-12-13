@@ -6,32 +6,45 @@
   <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
   <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
   <style>
+    :root {
+      --gray-bg: rgb(243 244 246);
+      --gray-border: rgb(226 232 240);
+      --gray-text: rgb(148 163 184);
+    }
     html, body { height: 100%; margin: 0; font-family: sans-serif; }
     body { display: flex; flex-direction: column; }
-    h1 { margin-left: 10px; margin-right: 10px; font-size: large; }
+    h1 { margin: 0.67em 10px; font-size: large; }
     #table { flex: 1; min-height: 0; }
-    /* Columns 'outcome' and 'runs': icons as links, without underline. */
+    /* Columns 'Outcome' and 'Runs': icons as links, without underline. */
     .tabulator-cell.icon-links a { text-decoration: none; }
 
-    /* By id: the header fragment contains <details> ('git log') which must not be styled. */
-    details#details, details#filter { margin: 6px 10px 0; }
-    details#details summary, details#filter summary {
+    /* The top level sections. Not styled: nested <details> like 'git log'. */
+    /* No space between the sections: separated by a line. */
+    details.section { margin: 0 10px; font-size: 0.85rem; border-top: 1px solid var(--gray-border); }
+    details.section > summary {
       cursor: pointer;
-      background-color: rgb(243 244 246);
-      padding: 0.3rem;
+      background-color: var(--gray-bg);
+      padding: 0.15rem 0.3rem;
       font-weight: 600;
     }
-    details#filter table { min-width: 100%; border-collapse: collapse; }
-    details#filter td.filter-all-none { white-space: nowrap; padding: 0.25rem 0.5rem; }
-    details#filter td.filter-all-none a {
-      margin-right: 0.5rem; color: rgb(51 65 85); text-decoration: underline; cursor: pointer;
+    /* Compact lists: '_li()' wraps each item in a <p>. */
+    details.section ul { margin: 0.3rem 0; }
+    details.section li > p { margin: 0.1rem 0; }
+    /* The tables 'Summary', 'Testgroup errors' and 'Filter'. */
+    details.section table { border-collapse: collapse; margin: 2px 0; }
+    details.section th, details.section td {
+      border: 1px solid var(--gray-border);
+      padding: 0.1rem 0.4rem;
+      text-align: center;
     }
-    details#filter td.filter-all-none a:hover { color: rgb(15 23 42); }
-    details#filter td {
-      padding: 0.25rem 1rem;
-      border: 1px solid rgb(226 232 240);
-      vertical-align: top;
-    }
+    details.section th { background-color: var(--gray-bg); }
+    details.section td.left { text-align: left; }
+    /* The icons in the table 'PR Report': links without underline. */
+    details.section a.icon-link { text-decoration: none; }
+
+    /* Filter */
+    details#filter table { min-width: 100%; }
+    details#filter td { padding: 0.1rem 0.6rem; text-align: left; vertical-align: top; }
     details#filter td:first-child { white-space: nowrap; font-weight: 600; }
     details#filter td:last-child label {
       display: inline-flex;
@@ -40,34 +53,30 @@
       margin-right: 0.6rem;
       white-space: nowrap;
     }
-    details#filter td:last-child label input { height: 1rem; width: 1rem; }
-    details#filter span.filter-tuple { font-size: 0.85em; }
+    details#filter td:last-child label input { height: 0.85rem; width: 0.85rem; margin: 0; }
+    details#filter td.filter-all-none { white-space: nowrap; padding: 0.1rem 0.4rem; }
+    td.filter-all-none a { margin-right: 0.5rem; color: rgb(51 65 85); text-decoration: underline; cursor: pointer; }
+    td.filter-all-none a:hover { color: rgb(15 23 42); }
+    span.filter-tuple { font-size: 0.85em; }
     /* The icons in '(all/failed/error)': gray and small, not to dominate the numbers. */
     span.tuple-icon { filter: grayscale(0.2); opacity: 0.9; font-size: 0.5em; }
     /* The number of failed tests in '(all/failed/error)'. */
     span.tuple-failed { color: red; font-weight: bold; }
     /* Options which match no row given the other categories' selection. */
-    details#filter td:last-child label.filter-option-empty { color: rgb(148 163 184); }
-    details#filter td:last-child label.filter-option-empty input {
-      accent-color: rgb(148 163 184);
-      opacity: 0.55;
-    }
+    label.filter-option-empty { color: var(--gray-text); }
+    label.filter-option-empty input { accent-color: var(--gray-text); opacity: 0.55; }
     /* 'Testname': a search string instead of checkboxes. */
-    details#filter input.filter-search { width: 25rem; margin-right: 0.3rem; }
-    details#filter label.filter-search-regex { margin-left: 0.8rem; }
-    details#filter input.filter-search.filter-search-invalid {
-      border-color: red; background-color: rgb(254 226 226);
-    }
+    input.filter-search { width: 25rem; margin-right: 0.3rem; }
+    input.filter-search.filter-search-invalid { border-color: red; background-color: rgb(254 226 226); }
+    label.filter-search-regex { margin-left: 0.8rem; }
   </style>
 </head>
 <body>
   <h1>Octoprobe detail report</h1>
-  <details id="details" closed>
-    <summary>Details</summary>
-    <!-- Filled with 'octoprobe_detail_report_include.html' from the folder of this page: see loadInclude(). -->
-    <div id="octoprobe_detail_report_include"></div>
-  </details>
-  <details id="filter" filter>
+  <!-- Filled with 'octoprobe_detail_report_include.html' from the folder of this page: see loadInclude().
+       The include brings its own sections: '<details class="section">'. -->
+  <div id="octoprobe_detail_report_include"></div>
+  <details id="filter" class="section" filter>
     <summary>Filter</summary>
     <table>
       <tbody id="filter_tbody"></tbody>
@@ -210,15 +219,15 @@
           {
             title: "Tentacle", headerHozAlign: "center",
             columns: [
-              { title: "tag-variant", field: "tg_tentacle_tag_variant" },
-              { title: "serial", field: "tg_tentacle_serial", hozAlign: "center", headerHozAlign: "center" },
+              { title: "Tag and Variant", field: "tg_tentacle_tag_variant" },
+              { title: "Serial", field: "tg_tentacle_serial", hozAlign: "center", headerHozAlign: "center" },
             ],
           },
           {
-            title: "testrun", headerHozAlign: "center",
+            title: "Testrun", headerHozAlign: "center",
             columns: [
               {
-                title: "outcome", field: "outcome", hozAlign: "center", headerHozAlign: "center", cssClass: "icon-links",
+                title: "Outcome", field: "outcome", hozAlign: "center", headerHozAlign: "center", cssClass: "icon-links",
                 formatter: (cell) => {
                   const { outcome, url_outcome } = cell.getRow().getData();
                   const icon = escapeHtml(outcomeIcons[outcome] ?? outcome);
@@ -229,7 +238,7 @@
               },
               // 'runs_html': per testrun a link to its log, see rowsFromJson().
               // 'minWidth': 'fitData' measures only the rendered rows, which may have less than 3 testruns.
-              { title: "runs", field: "runs_html", formatter: "html", minWidth: 90, hozAlign: "center", headerHozAlign: "center", cssClass: "icon-links" },
+              { title: "Runs", field: "runs_html", formatter: "html", minWidth: 90, hozAlign: "center", headerHozAlign: "center", cssClass: "icon-links" },
               // '#': the count of testruns (1..3)
               { title: "#", field: "runs_count", hozAlign: "center", headerHozAlign: "center", sorter: "number" },
             ],
