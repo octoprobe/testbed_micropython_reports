@@ -5,7 +5,25 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "FastAPI",
+            "name": "FastAPI tests",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": [
+                "app.main:app",
+                "--reload"
+            ],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "DIRECTORY_REPORTS": "${workspaceFolder:testbed_micropython}/tests/test_report_summary/reports",
+                "WEBHOOK_SECRET": "1243",
+            },
+            "envFile": "${workspaceFolder}/.env",
+            "justMyCode": false,
+            "jinja": true
+        },
+        {
+            "name": "FastAPI reports",
             "type": "debugpy",
             "request": "launch",
             "module": "uvicorn",
