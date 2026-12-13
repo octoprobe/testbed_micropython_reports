@@ -52,6 +52,12 @@
       accent-color: rgb(148 163 184);
       opacity: 0.55;
     }
+    /* 'Testname': a search string instead of checkboxes. */
+    details#filter input.filter-search { width: 25rem; margin-right: 0.3rem; }
+    details#filter label.filter-search-regex { margin-left: 0.8rem; }
+    details#filter input.filter-search.filter-search-invalid {
+      border-color: red; background-color: rgb(254 226 226);
+    }
   </style>
 </head>
 <body>
@@ -93,6 +99,14 @@
       { title: "Tentacle", field: "tg_tentacle_variant", param: "tentacle", text: (value) => tentacleText(value), sortByText: true },
       { title: "Outcome", field: "outcome", param: "outcome", text: (value) => outcomeIcons[value] ? `${value} ${outcomeIcons[value]}` : value, order: ["passed", "flaky", "failed", "skipped", "error"] },
     ];
+
+    // The 'Testname' filter, a row just after 'Testgroup': a search string instead of checkboxes.
+    // 'regex': the search string is a regular expression, else a substring. Both ignore case.
+    // 'input', 'checkboxRegex' and 'tuple': the elements, see buildTestnameRow().
+    // url parameters: '?testname=uasyncio&testname_regex=1'.
+    const TESTNAME_AFTER_FIELD = "tg_testgroup";
+    const TESTNAME_PLACEHOLDER = "search test name";
+    const testnameFilter = { input: null, checkboxRegex: null, tuple: null, regex: false };
 
     // field -> Map(value -> {input, label, tuple})
     const checkboxes = new Map();
@@ -185,7 +199,7 @@
             },
           },
           {
-            title: "Test", field: "name",
+            title: "Testname", field: "name",
             formatter: (cell) => {
               const { name, url_test } = cell.getRow().getData();
               if (!url_test) return escapeHtml(name);
@@ -261,7 +275,32 @@
       return values;
     }
 
-    function rowMatches(row, selection, skipField) {
+    // The current 'Testname' filter: row -> true if the test name matches.
+    // An invalid regex marks the input red and matches every test.
+    function testnameMatcher() {
+      const { input, regex } = testnameFilter;
+      input.classList.remove("filter-search-invalid");
+      input.title = "";
+      const search = input.value;
+      if (search === "") return () => true;
+      const name = (row) => String(row.name ?? "");
+      if (regex) {
+        try {
+          const re = new RegExp(search, "i");
+          return (row) => re.test(name(row));
+        } catch (error) {
+          input.classList.add("filter-search-invalid");
+          input.title = String(error);
+          return () => true;
+        }
+      }
+      const searchLower = search.toLowerCase();
+      return (row) => name(row).toLowerCase().includes(searchLower);
+    }
+
+    // 'matchTestname': see testnameMatcher(). Never skipped: 'Testname' has no options.
+    function rowMatches(row, selection, matchTestname, skipField) {
+      if (!matchTestname(row)) return false;
       for (const { field } of FILTER_CATEGORIES) {
         if (field === skipField) continue;
         if (!selection.get(field).has(row[field])) return false;
@@ -271,11 +310,11 @@
 
     // For every option: the rows it contributes, given the selection in the other categories.
     // Show them as '(all/failed/error)'; grey out options contributing nothing.
-    function updateOptionStates(selection) {
+    function updateOptionStates(selection, matchTestname) {
       for (const { field } of FILTER_CATEGORIES) {
         const rowsPerValue = new Map();
         for (const row of allData) {
-          if (!rowMatches(row, selection, field)) continue;
+          if (!rowMatches(row, selection, matchTestname, field)) continue;
           if (!rowsPerValue.has(row[field])) rowsPerValue.set(row[field], []);
           rowsPerValue.get(row[field]).push(row);
         }
@@ -285,6 +324,9 @@
           cb.tuple.innerHTML = formatTuple(rows ?? []);
         }
       }
+      // 'Testname': the rows matching the search string, given the selection in the other categories.
+      const rowsTestname = allData.filter((row) => rowMatches(row, selection, matchTestname, null));
+      testnameFilter.tuple.innerHTML = formatTuple(rowsTestname);
     }
 
     function setAll(field, checked) {
@@ -294,8 +336,18 @@
 
     function applyFilters() {
       const selection = new Map(FILTER_CATEGORIES.map(({ field }) => [field, checkedValues(field)]));
-      table.setFilter((row) => rowMatches(row, selection, null));
-      updateOptionStates(selection);
+      const matchTestname = testnameMatcher();
+      table.setFilter((row) => rowMatches(row, selection, matchTestname, null));
+      updateOptionStates(selection, matchTestname);
+    }
+
+    function setTestnameRegex(regex) {
+      testnameFilter.regex = regex;
+      testnameFilter.checkboxRegex.checked = regex;
+    }
+
+    function resetTestname() {
+      testnameFilter.input.value = "";
     }
 
     // Sort by the position in 'order', values not in 'order' follow alphabetically.
@@ -310,27 +362,74 @@
       return values.sort((a, b) => position(a) - position(b) || compare(sortKey(a), sortKey(b)) || compare(a, b));
     }
 
+    // A filter row: the title and the links 'all' and 'none'. Returns the row.
+    // 'onAllNone(checked)': 'all' -> true, 'none' -> false.
+    // 'withNone': false for only the link 'all'.
+    function insertFilterRow(tbody, title, tooltip, onAllNone, withNone = true) {
+      const tr = tbody.insertRow();
+      const tdTitle = tr.insertCell();
+      tdTitle.textContent = title;
+      if (tooltip) tdTitle.title = tooltip;
+      const tdAllNone = tr.insertCell();
+      tdAllNone.className = "filter-all-none";
+      const links = withNone ? [["all", true], ["none", false]] : [["all", true]];
+      for (const [name, checked] of links) {
+        const link = document.createElement("a");
+        link.href = "#";
+        link.textContent = name;
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          onAllNone(checked);
+        });
+        tdAllNone.appendChild(link);
+      }
+      return tr;
+    }
+
+    // The 'Testname' row: see 'testnameFilter'.
+    function buildTestnameRow(tbody) {
+      // 'all': clear the search string.
+      const tr = insertFilterRow(tbody, "Testname", "Search the test names", () => {
+        resetTestname();
+        applyFilters();
+      }, false);
+      const td = tr.insertCell();
+      const input = document.createElement("input");
+      input.type = "search";
+      input.className = "filter-search";
+      input.placeholder = TESTNAME_PLACEHOLDER;
+      // Filter while typing, but not for every key: 29000 rows.
+      let timerInput = null;
+      input.addEventListener("input", () => {
+        clearTimeout(timerInput);
+        timerInput = setTimeout(applyFilters, 250);
+      });
+      // Checked: the search string is a regular expression, else a substring.
+      const labelRegex = document.createElement("label");
+      labelRegex.className = "filter-search-regex";
+      labelRegex.title = "Checked: regular expression search, else text search. Both ignore case.";
+      const checkboxRegex = document.createElement("input");
+      checkboxRegex.type = "checkbox";
+      checkboxRegex.addEventListener("change", () => {
+        setTestnameRegex(checkboxRegex.checked);
+        applyFilters();
+      });
+      labelRegex.append(checkboxRegex, document.createTextNode("apply regex"));
+      const tuple = document.createElement("span");
+      tuple.className = "filter-tuple";
+      td.append(input, tuple, labelRegex);
+      testnameFilter.input = input;
+      testnameFilter.tuple = tuple;
+      testnameFilter.checkboxRegex = checkboxRegex;
+      setTestnameRegex(testnameFilter.regex);
+    }
+
     function buildFilterTable(data) {
       const tbody = document.getElementById("filter_tbody");
       tbody.replaceChildren();
       checkboxes.clear();
       for (const { title, tooltip, field, text, order, sortByText } of FILTER_CATEGORIES) {
-        const tr = tbody.insertRow();
-        const tdTitle = tr.insertCell();
-        tdTitle.textContent = title;
-        if (tooltip) tdTitle.title = tooltip;
-        const tdAllNone = tr.insertCell();
-        tdAllNone.className = "filter-all-none";
-        for (const [name, checked] of [["all", true], ["none", false]]) {
-          const link = document.createElement("a");
-          link.href = "#";
-          link.textContent = name;
-          link.addEventListener("click", (event) => {
-            event.preventDefault();
-            setAll(field, checked);
-          });
-          tdAllNone.appendChild(link);
-        }
+        const tr = insertFilterRow(tbody, title, tooltip, (checked) => setAll(field, checked));
         const tdCheckboxes = tr.insertCell();
         const perValue = new Map();
         checkboxes.set(field, perValue);
@@ -349,6 +448,7 @@
           tdCheckboxes.appendChild(label);
           perValue.set(value, { input, label, tuple });
         }
+        if (field === TESTNAME_AFTER_FIELD) buildTestnameRow(tbody);
       }
     }
 
@@ -362,6 +462,8 @@
         const selected = new Set(params.getAll(param).flatMap((v) => v.split(",")).map((v) => v.trim()));
         for (const [value, cb] of checkboxes.get(field)) cb.input.checked = selected.has(value);
       }
+      if (params.has("testname")) testnameFilter.input.value = params.get("testname");
+      setTestnameRegex(params.has("testname_regex"));
     }
 
     // The url of this page with the current filter as url parameters: see 'applyUrlParams()'.
@@ -370,8 +472,13 @@
     function urlWithParams() {
       const params = new URLSearchParams(window.location.search);
       for (const { param } of FILTER_CATEGORIES) params.delete(param);
+      for (const param of ["testname", "testname_regex"]) params.delete(param);
       const parts = [];
       if (params.size > 0) parts.push(params.toString());
+      if (testnameFilter.input !== null && testnameFilter.input.value !== "") {
+        parts.push(`testname=${encodeURIComponent(testnameFilter.input.value)}`);
+        if (testnameFilter.regex) parts.push("testname_regex=1");
+      }
       for (const { field, param } of FILTER_CATEGORIES) {
         const perValue = checkboxes.get(field);
         if (perValue === undefined) continue;
@@ -419,6 +526,7 @@
       for (const perValue of checkboxes.values()) {
         for (const cb of perValue.values()) cb.input.checked = true;
       }
+      if (testnameFilter.input !== null) resetTestname();
       applyFilters();
     });
     // Relative url: octoprobe_detail_report.json from the folder of this page.

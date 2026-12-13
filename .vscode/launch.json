@@ -23,6 +23,26 @@
             "jinja": true
         },
         {
+            "name": "mptest reports -> localhost",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "testbed_micropython.mptest.cli",
+            "args": [
+                "reports",
+                "--dir-reports=${workspaceFolder:testbed_micropython_reports}/reports",
+                "--url-reports=http://localhost:8000",
+                "--count=100",
+            ],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "DIRECTORY_REPORTS": "${workspaceFolder:testbed_micropython_reports}/reports",
+                "WEBHOOK_SECRET": "1243",
+            },
+            "envFile": "${workspaceFolder}/.env",
+            "justMyCode": false,
+            "jinja": true
+        },
+        {
             "name": "parse_logfile.py",
             "type": "debugpy",
             "request": "launch",

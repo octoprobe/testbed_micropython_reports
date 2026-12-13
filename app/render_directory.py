@@ -61,7 +61,10 @@ def render_directory_or_file(
 
     # Ensure the directory exists
     if not directory.exists():
-        raise HTTPException(status_code=404, detail="Uploads directory not found.")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Uploads directory not found: {directory}",
+        )
 
     if directory.is_file():
         filename = directory
