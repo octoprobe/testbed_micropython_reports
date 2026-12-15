@@ -6,9 +6,16 @@ import pathlib
 import shutil
 import tarfile
 import typing
+import urllib.parse
 
 from fastapi import FastAPI, File, Form, HTTPException, Header, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from testbed_micropython.report_test import util_constants
@@ -380,6 +387,100 @@ def detail_report_json(request: Request, label: str) -> Response:
             headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"},
         )
     return Response(content=gzip.decompress(content), media_type="application/json")
+
+
+PYTESTOUTPUT_SUFFIX_EXP = ".py.exp"
+PYTESTOUTPUT_SUFFIX_OUT = ".py.out"
+PYTESTOUTPUT_SUFFIX_HTML = ".py.html"
+
+
+def _pytestoutput_filename_report(*, path: str) -> pathlib.Path:
+    """
+    path: Example: github_selfhosted_testrun_871/RUN-TESTS_NET_HOSTED@0c30-ESP32_C3_DEVKIT2,a/net_hosted_ssl_verify_callback.py.out
+    Returns the file in DIRECTORY_REPORTS. Raises 404 if the path escapes DIRECTORY_REPORTS.
+    """
+    filename = (constants.DIRECTORY_REPORTS / path).resolve()
+    if not filename.is_relative_to(constants.DIRECTORY_REPORTS.resolve()):
+        raise HTTPException(status_code=404, detail=f"Not found: '{path}'")
+    return filename
+
+
+def _pytestoutput_or_file(request: Request, path: str, suffix: str) -> Response:
+    """
+    If both 'xy.py.exp' and 'xy.py.out' exist: redirect to 'xy.py.html'.
+    Otherwise (or with '?raw=1'): return the file itself.
+    """
+    if not request.query_params.get("raw"):
+        filename_exp = _pytestoutput_filename_report(
+            path=path + PYTESTOUTPUT_SUFFIX_EXP
+        )
+        filename_out = _pytestoutput_filename_report(
+            path=path + PYTESTOUTPUT_SUFFIX_OUT
+        )
+        if filename_exp.is_file() and filename_out.is_file():
+            # Relative url: the html is in the same directory
+            name = pathlib.PurePosixPath(path).name
+            return RedirectResponse(
+                url=urllib.parse.quote(name + PYTESTOUTPUT_SUFFIX_HTML)
+            )
+    return render_directory_or_file(
+        request=request,
+        path=path + suffix,
+        url=request.url,
+        severity=SEVERITY_DEFAULT,
+    )
+
+
+@app.get(f"/{{path:path}}{PYTESTOUTPUT_SUFFIX_EXP}")
+def pytestoutput_exp(request: Request, path: str) -> Response:
+    """
+    Example: http://localhost:8000/github_selfhosted_testrun_871/RUN-TESTS_NET_HOSTED@0c30-ESP32_C3_DEVKIT2,a/net_hosted_ssl_verify_callback.py.exp
+    """
+    return _pytestoutput_or_file(
+        request=request, path=path, suffix=PYTESTOUTPUT_SUFFIX_EXP
+    )
+
+
+@app.get(f"/{{path:path}}{PYTESTOUTPUT_SUFFIX_OUT}")
+def pytestoutput_out(request: Request, path: str) -> Response:
+    """
+    Example: http://localhost:8000/github_selfhosted_testrun_871/RUN-TESTS_NET_HOSTED@0c30-ESP32_C3_DEVKIT2,a/net_hosted_ssl_verify_callback.py.out
+    """
+    return _pytestoutput_or_file(
+        request=request, path=path, suffix=PYTESTOUTPUT_SUFFIX_OUT
+    )
+
+
+@app.get(f"/{{path:path}}{PYTESTOUTPUT_SUFFIX_HTML}", response_class=HTMLResponse)
+def pytestoutput_html(request: Request, path: str):
+    """
+    Example: http://localhost:8000/github_selfhosted_testrun_871/RUN-TESTS_NET_HOSTED@0c30-ESP32_C3_DEVKIT2,a/net_hosted_ssl_verify_callback.py.html
+
+    Displays 'xy.py.exp' and 'xy.py.out' side by side.
+    """
+    name = pathlib.PurePosixPath(path).name
+    columns: list[dict[str, str]] = []
+    for suffix in (PYTESTOUTPUT_SUFFIX_EXP, PYTESTOUTPUT_SUFFIX_OUT):
+        filename = _pytestoutput_filename_report(path=path + suffix)
+        if not filename.is_file():
+            raise HTTPException(status_code=404, detail=f"Not found: '{path}{suffix}'")
+        columns.append(
+            {
+                "filename": filename.name,
+                "url": urllib.parse.quote(filename.name),
+                "content": filename.read_bytes().decode("utf-8", errors="replace"),
+            }
+        )
+    return JINJA2_TEMPLATES.TemplateResponse(
+        request=request,
+        name="pytestoutput.html",
+        context={
+            "request": request,
+            "name": name + ".py",
+            "url_directory": "./",
+            "columns": columns,
+        },
+    )
 
 
 @app.get("/{path:path}", response_class=HTMLResponse)

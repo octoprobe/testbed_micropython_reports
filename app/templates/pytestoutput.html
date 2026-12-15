@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ name }}
+{% endblock %}
+
+{% block head %}
+<style>
+  /* Same values as the table 'PR Report' in 'octoprobe_detail_report.html' */
+  :root {
+    --gray-bg: rgb(243 244 246);
+    --gray-border: rgb(226 232 240);
+  }
+  table.pytestoutput { border-collapse: collapse; width: 100%; }
+  table.pytestoutput th, table.pytestoutput td {
+    border: 1px solid var(--gray-border);
+    padding: 0.1rem 0.4rem;
+    width: 50%;
+    vertical-align: top;
+    text-align: left;
+  }
+  table.pytestoutput th { background-color: var(--gray-bg); }
+  table.pytestoutput pre { margin: 0; white-space: pre-wrap; word-break: break-all; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>{{ name }}</h1>
+<p><a href="{{ url_directory }}">..</a></p>
+<table class="pytestoutput">
+  <thead>
+    <tr>
+      {%- for column in columns %}
+      <th><a href="{{ column.url }}?raw=1">{{ column.filename }}</a></th>
+      {%- endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      {%- for column in columns %}
+      <td><pre>{{ column.content }}</pre></td>
+      {%- endfor %}
+    </tr>
+  </tbody>
+</table>
+{% endblock %}
