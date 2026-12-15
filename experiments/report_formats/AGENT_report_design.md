@@ -1,6 +1,6 @@
 # Design of the reports
 
-## Terms
+## Terminology
 
 | Topic | Term | Icon | Icon (obsolete) | Comments |
 | :-: | :-: | :-: | :-: | - |
