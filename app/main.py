@@ -8,7 +8,17 @@ import tarfile
 import typing
 import urllib.parse
 
-from fastapi import FastAPI, File, Form, HTTPException, Header, Request, UploadFile
+from fastapi import (
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Header,
+    Request,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -26,6 +36,7 @@ from app import util_github, util_github2, util_logging, util_validate, util_web
 from . import constants
 from .render_directory import render_directory_or_file
 from .render_log import SEVERITY_DEFAULT
+from .util_status import STATUS_BROADCASTER
 
 logger = logging.getLogger(__name__)
 
@@ -231,6 +242,9 @@ async def upload_tar_file(
         # Save tar file
         filename_tgz.write_bytes(tarfile_bytes)
 
+        # The testrun is done: There will be no status updates anymore
+        await STATUS_BROADCASTER.reset(label=label)
+
         return JSONResponse(
             content={"message": f"File '{filename_tgz}' uploaded successfully."},
             status_code=200,
@@ -242,6 +256,34 @@ async def upload_tar_file(
         raise HTTPException(
             status_code=500, detail=f"Failed to upload file: {str(e)}"
         ) from e
+
+
+@app.get("/status")
+async def status(label: str, progress: str):
+    """
+    Called by 'mptest test' every time a test is started.
+    The status is forwarded via websocket to all browsers displaying 'reports.html'.
+
+    curl "http://localhost:8000/status?label=github_selfhosted_testrun_876&progress=hello"
+    """
+    await STATUS_BROADCASTER.update(label=label, progress=progress)
+    return {"status": "ok"}
+
+
+@app.websocket("/ws/status")
+async def websocket_status(websocket: WebSocket):
+    """
+    'reports.html' connects to this websocket to receive the status updates.
+    """
+    await STATUS_BROADCASTER.connect(websocket)
+    try:
+        while True:
+            # We do not expect messages from the browser. But this detects the disconnect.
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        STATUS_BROADCASTER.disconnect(websocket)
 
 
 @app.get("/purge")

@@ -18,7 +18,10 @@ COPY ./README.md /server/
 COPY ./app /server/app
 
 # Install Python dependencies
-RUN pip install --no-cache-dir .
+# 'docker_rebuild_start.sh' passes a new CACHE_BUST on every build:
+# This forces 'pip install' to run again and pull the latest 'testbed_micropython@main'.
+ARG CACHE_BUST=0
+RUN echo "CACHE_BUST=${CACHE_BUST}" && pip install --no-cache-dir .
 
 # Hack
 RUN mkdir -p /var/www && \

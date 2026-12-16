@@ -15,7 +15,40 @@ Octoprobe - testbed_micropython
 td {
     border-bottom: 1px solid gray;
 }
+label.status {
+    display: block;
+    font-size: big;
+    color: red;
+}
+label.status:empty {
+    display: none;
+}
 </style>
+
+<script>
+// Status of running testruns: updated via websocket every time 'mptest test' calls '/status'.
+(function () {
+    function connect() {
+        const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        const ws = new WebSocket(`${protocol}//${location.host}/ws/status`);
+        ws.onmessage = function (event) {
+            const msg = JSON.parse(event.data);
+            const label = document.getElementById(msg.label);
+            if (label === null) {
+                // Unknown label: Probably a new testrun which is not listed yet.
+                location.reload();
+                return;
+            }
+            label.textContent = msg.progress;
+        };
+        ws.onclose = function () {
+            // Reconnect, for example after a server restart
+            setTimeout(connect, 5000);
+        };
+    }
+    connect();
+})();
+</script>
 
 <table>
     <thead>
@@ -34,6 +67,7 @@ td {
                 {{ workflow_report.duration_text }}
             </td>
             <td>
+                <label id="{{ workflow_report.unique_id }}" class="status"></label>
                 {{ workflow_report.repo_tests_markup }}&nbsp;{{ workflow_report.repo_tests_commit_markup }}
                 <br />
                 {{ workflow_report.repo_firmware_markup }}&nbsp;{{ workflow_report.repo_firmware_commit_markup }}
