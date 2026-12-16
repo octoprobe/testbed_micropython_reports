@@ -101,12 +101,13 @@
     // 'text': optional, value -> displayed text. The value is then displayed as title.
     // 'order': optional, the order of the values. Values not listed follow, sorted alphabetically.
     // 'sortByText': optional, sort alphabetically by the displayed 'text' instead of the value.
+    // 'always': optional, values shown even if no row has them.
     const FILTER_CATEGORIES = [
       { title: "FUT", tooltip: "Feature Under Test", field: "tg_required_fut", param: "fut", text: (value) => futText(value) },
       { title: "Testgroup", field: "tg_testgroup", param: "testgroup" },
       { title: "MCU", field: "tg_tentacle_mcu", param: "mcu" },
       { title: "Tentacle", field: "tg_tentacle_variant", param: "tentacle", text: (value) => tentacleText(value), sortByText: true },
-      { title: "Outcome", field: "outcome", param: "outcome", text: (value) => outcomeIcons[value] ? `${value} ${outcomeIcons[value]}` : value, order: ["passed", "flaky", "failed", "skipped", "error"] },
+      { title: "Outcome", field: "outcome", param: "outcome", text: (value) => outcomeIcons[value] ? `${value} ${outcomeIcons[value]}` : value, order: ["passed", "flaky", "failed", "xfailed", "skipped", "error"], always: ["xfailed"] },
     ];
 
     // The 'Testname' filter, a row just after 'Testgroup': a search string instead of checkboxes.
@@ -437,12 +438,12 @@
       const tbody = document.getElementById("filter_tbody");
       tbody.replaceChildren();
       checkboxes.clear();
-      for (const { title, tooltip, field, text, order, sortByText } of FILTER_CATEGORIES) {
+      for (const { title, tooltip, field, text, order, sortByText, always = [] } of FILTER_CATEGORIES) {
         const tr = insertFilterRow(tbody, title, tooltip, (checked) => setAll(field, checked));
         const tdCheckboxes = tr.insertCell();
         const perValue = new Map();
         checkboxes.set(field, perValue);
-        const values = sortValues([...new Set(data.map((row) => row[field]))], order, sortByText ? text : undefined);
+        const values = sortValues([...new Set([...data.map((row) => row[field]), ...always])], order, sortByText ? text : undefined);
         for (const value of values) {
           const label = document.createElement("label");
           const input = document.createElement("input");
