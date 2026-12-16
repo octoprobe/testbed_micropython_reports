@@ -49,7 +49,7 @@ DIRECTORY_TESTDATA = (
     DIRECTORY_OF_THIS_FILE.parents[2]
     / "testbed_micropython"
     / "tests"
-    / "test_report_summary"
+    / "test_reports"
     / "testdata_testrun_810"
 )
 FILENAME_JSON = DIRECTORY_OF_THIS_FILE / "octoprobe_detail_report.json"

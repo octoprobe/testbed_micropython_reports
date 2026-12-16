@@ -392,7 +392,9 @@ def _detail_report_json_gz(*, label: str) -> bytes:
         directory_testresults=directory,
         label=label,
         # 'mptest test --xfailed': stored in 'context.json'.
-        xfailed_file=ResultContext.read_xfailed_file(directory_results=directory),
+        xfailed_file=ResultContext.factory(
+            directory / util_constants.FILENAME_CONTEXT_JSON
+        ).xfailed_file,
     )
     # mtime=0: the same json results in the same bytes
     content = gzip.compress(report.json(indent=None).encode("utf-8"), mtime=0)
