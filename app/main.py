@@ -29,6 +29,7 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from testbed_micropython.report_test import util_constants
+from testbed_micropython.report_test.util_baseclasses import ResultContext
 from testbed_micropython.report_test.util_detail_report_json import DetailReport
 
 from app import util_github, util_github2, util_logging, util_validate, util_webhooks
@@ -371,13 +372,6 @@ def detail_report_html(label: str) -> FileResponse:
     )
 
 
-XFAILED_FILE = "xfailed_master_478.json"
-"""
-The xfailed file for the detail report, see testbed_micropython/report_test/util_xfailed.py.
-TODO: Hardcoded for the moment. Use the xfailed file of the testrun.
-"""
-
-
 def _detail_report_json_gz(*, label: str) -> bytes:
     """
     The gzip compressed json of the detail report.
@@ -397,7 +391,8 @@ def _detail_report_json_gz(*, label: str) -> bytes:
     report = DetailReport.factory(
         directory_testresults=directory,
         label=label,
-        xfailed_file=XFAILED_FILE,
+        # 'mptest test --xfailed': stored in 'context.json'.
+        xfailed_file=ResultContext.read_xfailed_file(directory_results=directory),
     )
     # mtime=0: the same json results in the same bytes
     content = gzip.compress(report.json(indent=None).encode("utf-8"), mtime=0)
