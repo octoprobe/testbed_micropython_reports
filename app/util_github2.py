@@ -44,7 +44,7 @@ class WorkflowInput:
     arguments: str = ""
     "Example: --only-board=ADA_ITSYBITSY_M0"
     arguments_report: str = ""
-    "Example: --xfail=xfail_master_478.json"
+    "Example: --xfailed=xfailed_master_478.json"
     email_testreport: str = ""
     "Example: buhtig.hans.maerki@ergoinfo.ch"
     repo_firmware: str = ""
