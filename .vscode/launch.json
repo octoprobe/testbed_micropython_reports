@@ -16,6 +16,7 @@
             "cwd": "${workspaceFolder}",
             "env": {
                 "DIRECTORY_REPORTS": "${workspaceFolder:testbed_micropython}/tests/test_reports/reports",
+                "DIRECTORY_XFAILED":"${workspaceFolder:testbed_micropython}/tests/test_reports",
                 "WEBHOOK_SECRET": "1243",
             },
             "envFile": "${workspaceFolder}/.env",

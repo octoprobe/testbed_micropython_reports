@@ -2,6 +2,7 @@ import gzip
 import io
 import logging
 import os
+import sys
 import pathlib
 import shutil
 import tarfile
@@ -386,15 +387,15 @@ def _detail_report_json_gz(*, label: str) -> bytes:
         directory / f"{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.json.gz"
     )
     if filename_cache.is_file():
-        return filename_cache.read_bytes()
+        if "--reload" in sys.argv:
+            # No caching if we are running in the debugger
+            pass
+        else:
+            return filename_cache.read_bytes()
 
     report = DetailReport.factory(
         directory_testresults=directory,
         label=label,
-        # 'mptest test --xfailed': stored in 'context.json'.
-        xfailed_file=ResultContext.factory(
-            directory / util_constants.FILENAME_CONTEXT_JSON
-        ).xfailed_file,
     )
     # mtime=0: the same json results in the same bytes
     content = gzip.compress(report.json(indent=None).encode("utf-8"), mtime=0)
