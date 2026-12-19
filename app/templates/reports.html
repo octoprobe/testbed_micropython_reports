@@ -35,7 +35,18 @@ label.status:empty {
             const msg = JSON.parse(event.data);
             const label = document.getElementById(msg.label);
             if (label === null) {
-                // Unknown label: Probably a new testrun which is not listed yet.
+                // Unknown label.
+                // The snapshot sent on connect describes the state this page was rendered from:
+                // a label missing there will still be missing after a reload. Ignore it, else we loop.
+                if (msg.snapshot || msg.progress === "") {
+                    return;
+                }
+                // A live update for a testrun which is not listed yet: reload once per label.
+                const key = `reports_reloaded_for_${msg.label}`;
+                if (sessionStorage.getItem(key) !== null) {
+                    return;
+                }
+                sessionStorage.setItem(key, "1");
                 location.reload();
                 return;
             }
