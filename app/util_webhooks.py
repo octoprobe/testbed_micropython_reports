@@ -118,8 +118,11 @@ def save_webhook(x_github_event: str, payload: dict[str, typing.Any]) -> None:
     logger.info(
         f"webhook: repo:{repo}, event:{x_github_event}, action:{action}, #{pr_number}, filename:{filename_json}"
     )
-    with filename_json.open("w") as f:
+    # Write atomically: A crash while writing must not leave a truncated '*.json'.
+    filename_tmp = filename_json.with_suffix(".json.tmp")
+    with filename_tmp.open("w") as f:
         json.dump(obj=payload, fp=f, indent=4)
+    filename_tmp.replace(filename_json)
 
 
 class EnumAction(enum.StrEnum):
@@ -359,13 +362,19 @@ class Webhooks(list[Webhook]):
     def from_directory(cls, directory: pathlib.Path) -> Webhooks:
         hooks = Webhooks()
         for filename in directory.glob("*.json"):
-            with filename.open("r") as f:
-                dict_json = json.load(f)
-                try:
-                    webhook = Webhook.factory(filename=filename, dict_json=dict_json)
-                    hooks.append(webhook)
-                except KeyError as e:
-                    logger.warning(f"{filename}: Failed to read: {e}")
+            try:
+                with filename.open("r") as f:
+                    dict_json = json.load(f)
+            except (OSError, json.JSONDecodeError) as e:
+                # A corrupt file (for example 0 bytes) must not break
+                # '/jobs/next_jobs' or the recurring job.
+                logger.warning(f"{filename}: Skipped, failed to parse json: {e}")
+                continue
+            try:
+                webhook = Webhook.factory(filename=filename, dict_json=dict_json)
+                hooks.append(webhook)
+            except KeyError as e:
+                logger.warning(f"{filename}: Failed to read: {e}")
 
         return hooks
 
