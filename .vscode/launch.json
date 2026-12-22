@@ -11,7 +11,9 @@
             "module": "uvicorn",
             "args": [
                 "app.main:app",
-                "--reload"
+                "--reload",
+                "--reload-dir=${workspaceFolder:testbed_micropython_reports}/app",
+                "--reload-dir=${workspaceFolder:testbed_micropython}/src"
             ],
             "cwd": "${workspaceFolder}",
             "env": {
@@ -30,7 +32,9 @@
             "module": "uvicorn",
             "args": [
                 "app.main:app",
-                "--reload"
+                "--reload",
+                "--reload-dir=${workspaceFolder:testbed_micropython_reports}/app",
+                "--reload-dir=${workspaceFolder:testbed_micropython}/src"
             ],
             "cwd": "${workspaceFolder}",
             "env": {

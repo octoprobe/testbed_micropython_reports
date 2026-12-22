@@ -42,7 +42,7 @@ class WorkflowInput:
     pr_repo: str = ""
     "Exaple: micropython/micropython"
     arguments: str = ""
-    "Example: --only-board=ADA_ITSYBITSY_M0 --xfailed=xfailed_master_478.json"
+    "Example: --only-board=ADA_ITSYBITSY_M0 --xfailed=xfailed_2026_12_22.py"
     arguments_report: str = ""
     "Example: --url-reports=https://reports.octoprobe.org"
     email_testreport: str = ""
