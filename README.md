@@ -11,10 +11,24 @@ This is base from https://github.com/aws-samples/python-fastapi-demo-docker.
 ## Run locally as a developer
 
 ```bash
-uv venv --python 3.13.3
+uv venv --python 3.13
 source .venv/bin/activate
-uv pip install --upgrade -e .
-``` 
+
+uv pip install -e .
+# Optional: Use the local folders instead of the versions from github
+uv pip install -e ../testbed_micropython[dev,doc,mcp]
+uv pip install -e ../octoprobe
+```
+
+Update `octoprobe` and `git_cached_repo`:
+
+```bash
+uv pip install --upgrade-package octoprobe --upgrade-package git-cached-repo -e .
+rm -rf .mypy_cache
+# The command above switches back to the versions from github: Use the local folders again
+uv pip install -e ../testbed_micropython[dev,doc,mcp]
+uv pip install -e ../octoprobe
+```
 
 ## Installation
 
