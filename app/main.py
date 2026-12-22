@@ -1,11 +1,10 @@
 import gzip
 import io
 import logging
-import os
-import sys
 import pathlib
 import shutil
 import tarfile
+import threading
 import typing
 import urllib.parse
 
@@ -30,8 +29,11 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from testbed_micropython.report_test import util_constants
-from testbed_micropython.report_test.util_baseclasses import ResultContext
-from testbed_micropython.report_test.util_detail_report_json import DetailReport
+from testbed_micropython.report_test.util_create_reports import (
+    FILENAMES_REPORTS,
+    create_reports,
+    is_uptodate,
+)
 
 from app import util_github, util_github2, util_logging, util_validate, util_webhooks
 
@@ -373,42 +375,38 @@ def detail_report_html(label: str) -> FileResponse:
     )
 
 
-def _detail_report_json_gz(*, label: str) -> bytes:
-    """
-    The gzip compressed json of the detail report.
+LOCK_CREATE_REPORTS = threading.Lock()
+"""
+The browser requests the json and the include at the same time: Create the reports only once.
+"""
 
-    Cached in the directory of the testresults:
-      Example: /server/reports/github_selfhosted_testrun_822/octoprobe_detail_report.json.gz
-    If the cache exists, it is used.
-    Delete the cache to rebuild it, for example after the format of the json changed.
+
+def _assert_reports_uptodate(*, label: str) -> None:
+    """
+    If 'uptodate' exists: The reports are handed out as they are.
+    If 'uptodate' is missing: Recreate all reports and 'uptodate'.
+      Example: /server/reports/github_selfhosted_testrun_822/uptodate
+
+    Delete 'uptodate' to recreate the reports, for example after the format of the reports changed.
     """
     directory = _directory_testresults(label=label)
-    filename_cache = (
-        directory / f"{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.json.gz"
-    )
-    if filename_cache.is_file():
-        if "--reload" in sys.argv:
-            # No caching if we are running in the debugger
-            pass
-        else:
-            return filename_cache.read_bytes()
-
-    report = DetailReport.factory(
-        directory_testresults=directory,
-        label=label,
-    )
-    # mtime=0: the same json results in the same bytes
-    content = gzip.compress(report.json(indent=None).encode("utf-8"), mtime=0)
-    try:
-        # Write and rename: a concurrent request never reads a partial file
-        filename_tmp = filename_cache.with_name(
-            f".{filename_cache.name}.{os.getpid()}.tmp"
-        )
-        filename_tmp.write_bytes(content)
-        filename_tmp.replace(filename_cache)
-    except OSError as e:
-        logger.warning(f"Failed to cache '{filename_cache}': {e!r}")
-    return content
+    if is_uptodate(directory):
+        return
+    with LOCK_CREATE_REPORTS:
+        if is_uptodate(directory):
+            # Created by a concurrent request while waiting for the lock
+            return
+        logger.info(f"Create reports: {directory}")
+        try:
+            create_reports(
+                directory_results=directory,
+                label=label,
+                url_reports=util_constants.URL_REPORTS,
+            )
+        except Exception as e:
+            # For example an old testrun with an incompatible format:
+            # Fall back to the previous report, if there is one.
+            logger.exception(f"Failed to create reports '{directory}': {e!r}")
 
 
 @app.get(f"/{{label}}/{util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_STEM}.json")
@@ -416,9 +414,20 @@ def detail_report_json(request: Request, label: str) -> Response:
     """
     Example: http://localhost:8000/github_selfhosted_testrun_822/octoprobe_detail_report.json
 
-    Served gzip compressed as cached if the browser accepts it: this is the normal case.
+    Reads 'octoprobe_detail_report.json.gz'.
+    Served gzip compressed if the browser accepts it: this is the normal case.
     """
-    content = _detail_report_json_gz(label=label)
+    _assert_reports_uptodate(label=label)
+    filename = (
+        constants.DIRECTORY_REPORTS
+        / label
+        / util_constants.FILENAME_OCTOPROBE_DETAIL_REPORT_JSON_GZ
+    )
+    if not filename.is_file():
+        raise HTTPException(
+            status_code=500, detail=f"Failed to create the reports for '{label}'"
+        )
+    content = filename.read_bytes()
     if "gzip" in request.headers.get("accept-encoding", ""):
         return Response(
             content=content,
@@ -426,6 +435,28 @@ def detail_report_json(request: Request, label: str) -> Response:
             headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"},
         )
     return Response(content=gzip.decompress(content), media_type="application/json")
+
+
+def _report_file(request: Request, label: str) -> Response:
+    """
+    Example: http://localhost:8000/github_selfhosted_testrun_822/octoprobe_pr_report.html
+    """
+    filename = pathlib.PurePosixPath(request.url.path).name
+    if (
+        constants.DIRECTORY_REPORTS / label / util_constants.FILENAME_CONTEXT_JSON
+    ).is_file():
+        _assert_reports_uptodate(label=label)
+    return render_directory_or_file(
+        request=request,
+        path=f"{label}/{filename}",
+        url=request.url,
+        severity=SEVERITY_DEFAULT,
+    )
+
+
+for _filename in FILENAMES_REPORTS:
+    # Must be defined before '/{path:path}'.
+    app.get(f"/{{label}}/{_filename}")(_report_file)
 
 
 PYTESTOUTPUT_SUFFIX_EXP = ".py.exp"
